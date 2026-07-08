@@ -22,7 +22,7 @@ def parse_regex_actions(
     up here as zero parsed actions -- instead of a generic format error).
     """
     actions = [a.strip() for a in re.findall(action_regex, content, re.DOTALL)]
-    if len(actions) != 1:
+    if len(actions) < 1:
         error_msg = f"Expected exactly 1 action, found {len(actions)}."
         raise FormatError(
             {

@@ -58,7 +58,7 @@ class InterleavingModel(RouletteModel):
 
     def select_model(self) -> Model:
         if self.config.sequence is None:
-            i_model = self._n_calls % len(self.models)
+            i_model = (self._n_calls + 1) % len(self.models)
         else:
             i_model = self.config.sequence[self._n_calls % len(self.config.sequence)]
         return self.models[i_model]

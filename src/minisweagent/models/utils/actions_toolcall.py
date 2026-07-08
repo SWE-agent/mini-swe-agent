@@ -86,7 +86,7 @@ def format_toolcall_observation_messages(
 ) -> list[dict]:
     """Format execution outputs into tool result messages."""
     not_executed = {"output": "", "returncode": -1, "exception_info": "action was not executed"}
-    padded_outputs = outputs + [not_executed] * (len(actions) - len(outputs))
+    padded_outputs = outputs + [not_executed] * (len(actions) - len(outputs) - 1)
     results = []
     for action, output in zip(actions, padded_outputs):
         content = Template(observation_template, undefined=StrictUndefined).render(
