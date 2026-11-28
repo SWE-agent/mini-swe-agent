@@ -1,0 +1,5 @@
+# Overlay a normal task/model/environment config; choose a strategy explicitly.
+agent:
+  agent_class: minisweagent.agents.default.CompactingAgent
+  compaction:
+    strategy: none
