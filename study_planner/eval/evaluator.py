@@ -3,6 +3,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from study_planner.eval.metrics import calculate_metrics
+from study_planner.eval.quality import score_schedule
+from study_planner.input import parse_planner_input, parse_preferences
 from study_planner.loop import run_planning_loop
 
 GenerateSchedule = Callable[[str], str]
@@ -71,15 +73,17 @@ def evaluate_cases(generate: GenerateSchedule, cases_dir: str | Path | None = No
         schedule_valid = False
         predicted_feasible = None
         error = None
+        quality = None
 
         try:
-            run_planning_loop(
+            schedule = run_planning_loop(
                 path,
                 tracked_generate,
                 record_event=record_event,
             )
             schedule_valid = True
             predicted_feasible = True
+            quality = score_schedule(schedule, parse_planner_input(case)[0], parse_preferences(case))
 
         except ValueError as exc:
             error = str(exc)
@@ -90,6 +94,7 @@ def evaluate_cases(generate: GenerateSchedule, cases_dir: str | Path | None = No
         except Exception as exc:
             error = str(exc)
 
+        thresholds = case["expected_output"].get("quality")
         results.append(
             {
                 "case_id": case["id"],
@@ -101,6 +106,10 @@ def evaluate_cases(generate: GenerateSchedule, cases_dir: str | Path | None = No
                 "format_failures": format_failures,
                 "tool_call_failures": tool_call_failures,
                 "error": error,
+                "quality": quality,
+                "preferences_respected": (
+                    all(quality[k] >= v for k, v in thresholds.items()) if thresholds and quality else None
+                ),
             }
         )
     return results
