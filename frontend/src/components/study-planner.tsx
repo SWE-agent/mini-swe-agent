@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Icon } from "@/components/icon";
 import { ScheduleOutput } from "@/components/schedule-output";
 import {
   isPlannerApiResponse,
@@ -17,21 +16,35 @@ type AvailabilityBlock = {
   end: string;
 };
 
-type PlanningState = "empty" | "loading" | "success" | "infeasible" | "error";
+type PlanningState =
+  | "empty"
+  | "loading"
+  | "success"
+  | "infeasible"
+  | "error";
 
 function formatDuration(minutes: number) {
   const hours = Math.floor(minutes / 60);
   const remainingMinutes = minutes % 60;
-  return [hours ? `${hours}h` : "", remainingMinutes ? `${remainingMinutes}m` : ""].filter(Boolean).join(" ");
+
+  return [
+    hours ? `${hours}h` : "",
+    remainingMinutes ? `${remainingMinutes}m` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function formatDate(date: string) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return new Date(`${date}T00:00:00`).toLocaleDateString(
+    "en-US",
+    {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    },
+  );
 }
 
 function formatDateTime(dateTime: string) {
@@ -47,7 +60,11 @@ function formatDateTime(dateTime: string) {
 function formatTime(time: string) {
   const [hour, minute] = time.split(":").map(Number);
   const period = hour >= 12 ? "PM" : "AM";
-  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${period}`;
+
+  return `${hour % 12 || 12}:${String(minute).padStart(
+    2,
+    "0",
+  )} ${period}`;
 }
 
 function toApiDateTime(date: string, time: string) {
@@ -57,6 +74,7 @@ function toApiDateTime(date: string, time: string) {
 function formatAvailabilityDates(start: string, end: string) {
   const startDate = start.slice(0, 10);
   const endDate = end.slice(0, 10);
+
   return startDate === endDate
     ? formatDate(startDate)
     : `${formatDate(startDate)} – ${formatDate(endDate)}`;
@@ -64,32 +82,57 @@ function formatAvailabilityDates(start: string, end: string) {
 
 export function StudyPlanner() {
   const [tasks, setTasks] = useState<PlannerTask[]>([]);
-  const [availability, setAvailability] = useState<AvailabilityBlock[]>([]);
+  const [availability, setAvailability] = useState<
+    AvailabilityBlock[]
+  >([]);
+
   const [taskName, setTaskName] = useState("");
   const [taskCourse, setTaskCourse] = useState("");
   const [taskDeadline, setTaskDeadline] = useState("");
   const [taskMinutes, setTaskMinutes] = useState("60");
   const [taskPriority, setTaskPriority] = useState("");
   const [taskError, setTaskError] = useState("");
-  const [availabilityStartDate, setAvailabilityStartDate] = useState("");
-  const [availabilityEndDate, setAvailabilityEndDate] = useState("");
-  const [availabilityStart, setAvailabilityStart] = useState("09:00");
-  const [availabilityEnd, setAvailabilityEnd] = useState("11:00");
-  const [availabilityError, setAvailabilityError] = useState("");
-  const [editingAvailabilityId, setEditingAvailabilityId] = useState<string | null>(null);
+
+  const [availabilityStartDate, setAvailabilityStartDate] =
+    useState("");
+  const [availabilityEndDate, setAvailabilityEndDate] =
+    useState("");
+  const [availabilityStart, setAvailabilityStart] =
+    useState("09:00");
+  const [availabilityEnd, setAvailabilityEnd] =
+    useState("11:00");
+  const [availabilityError, setAvailabilityError] =
+    useState("");
+
+  const [editingAvailabilityId, setEditingAvailabilityId] =
+    useState<string | null>(null);
+
   const [plannerError, setPlannerError] = useState("");
-  const [studyPeriod, setStudyPeriod] = useState<PlannerPreferences["study_period"]>("any");
+
+  const [studyPeriod, setStudyPeriod] = useState<
+    PlannerPreferences["study_period"]
+  >("any");
+
   const [sessionMinutes, setSessionMinutes] = useState("");
-  const [minBreakMinutes, setMinBreakMinutes] = useState("0");
-  const [spreadAcrossDays, setSpreadAcrossDays] = useState(false);
-  const [planningState, setPlanningState] = useState<PlanningState>("empty");
+  const [minBreakMinutes, setMinBreakMinutes] =
+    useState("0");
+  const [spreadAcrossDays, setSpreadAcrossDays] =
+    useState(false);
+
+  const [planningState, setPlanningState] =
+    useState<PlanningState>("empty");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [planningMessage, setPlanningMessage] = useState("");
-  const [schedule, setSchedule] = useState<PlannerSchedule | null>(null);
-  const [scheduledTasks, setScheduledTasks] = useState<PlannerTask[]>([]);
+  const [planningMessage, setPlanningMessage] =
+    useState("");
+  const [schedule, setSchedule] =
+    useState<PlannerSchedule | null>(null);
+  const [scheduledTasks, setScheduledTasks] = useState<
+    PlannerTask[]
+  >([]);
 
   function clearSchedule() {
     if (isGenerating) return;
+
     setPlanningState("empty");
     setPlanningMessage("");
     setSchedule(null);
@@ -98,28 +141,45 @@ export function StudyPlanner() {
 
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const name = taskName.trim();
     const minutes = Number(taskMinutes);
     const priority = Number(taskPriority);
 
     if (!name) {
-      setTaskError("Add a task name to continue.");
+      setTaskError("Enter a task name.");
       return;
     }
-    if (!Number.isSafeInteger(minutes) || minutes < 1) {
-      setTaskError("Estimated study time must be a whole number greater than zero.");
+
+    if (
+      !Number.isSafeInteger(minutes) ||
+      minutes < 1
+    ) {
+      setTaskError(
+        "Study time must be a whole number greater than zero.",
+      );
       return;
     }
-    if (!taskDeadline || !Number.isFinite(new Date(taskDeadline).getTime())) {
+
+    if (
+      !taskDeadline ||
+      !Number.isFinite(
+        new Date(taskDeadline).getTime(),
+      )
+    ) {
       setTaskError("Enter a valid deadline.");
       return;
     }
-    if (new Date(taskDeadline).getTime() <= Date.now()) {
+
+    if (
+      new Date(taskDeadline).getTime() <= Date.now()
+    ) {
       setTaskError("Deadline must be in the future.");
       return;
     }
+
     if (![1, 2, 3].includes(priority)) {
-      setTaskError("Choose a priority from 1 (low) to 3 (high).");
+      setTaskError("Select a priority.");
       return;
     }
 
@@ -134,6 +194,7 @@ export function StudyPlanner() {
         priority,
       },
     ]);
+
     setTaskName("");
     setTaskCourse("");
     setTaskDeadline("");
@@ -141,66 +202,124 @@ export function StudyPlanner() {
     setTaskPriority("");
     setTaskError("");
     setPlannerError("");
+
     clearSchedule();
   }
 
-  function addAvailability(event: FormEvent<HTMLFormElement>) {
+  function addAvailability(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
 
-    if (!availabilityStartDate || !availabilityEndDate || !availabilityStart || !availabilityEnd) {
-      setAvailabilityError("Choose a start date and time, and an end date and time.");
-      return;
-    }
-    const startDateTime = new Date(`${availabilityStartDate}T${availabilityStart}`).getTime();
-    const endDateTime = new Date(`${availabilityEndDate}T${availabilityEnd}`).getTime();
-    if (!Number.isFinite(startDateTime) || !Number.isFinite(endDateTime)) {
-      setAvailabilityError("Enter valid start and end dates and times.");
-      return;
-    }
-    if (startDateTime <= Date.now()) {
-      setAvailabilityError("Availability must start in the future.");
-      return;
-    }
-    if (endDateTime <= startDateTime) {
-      setAvailabilityError("The end date and time must be after the start.");
+    if (
+      !availabilityStartDate ||
+      !availabilityEndDate ||
+      !availabilityStart ||
+      !availabilityEnd
+    ) {
+      setAvailabilityError(
+        "Enter a start and end date and time.",
+      );
       return;
     }
 
-    const start = toApiDateTime(availabilityStartDate, availabilityStart);
-    const end = toApiDateTime(availabilityEndDate, availabilityEnd);
+    const startDateTime = new Date(
+      `${availabilityStartDate}T${availabilityStart}`,
+    ).getTime();
+
+    const endDateTime = new Date(
+      `${availabilityEndDate}T${availabilityEnd}`,
+    ).getTime();
+
+    if (
+      !Number.isFinite(startDateTime) ||
+      !Number.isFinite(endDateTime)
+    ) {
+      setAvailabilityError(
+        "Enter valid dates and times.",
+      );
+      return;
+    }
+
+    if (startDateTime <= Date.now()) {
+      setAvailabilityError(
+        "Availability must start in the future.",
+      );
+      return;
+    }
+
+    if (endDateTime <= startDateTime) {
+      setAvailabilityError(
+        "End time must be after the start time.",
+      );
+      return;
+    }
+
+    const start = toApiDateTime(
+      availabilityStartDate,
+      availabilityStart,
+    );
+
+    const end = toApiDateTime(
+      availabilityEndDate,
+      availabilityEnd,
+    );
+
     const overlaps = availability.some(
       (window) =>
         window.id !== editingAvailabilityId &&
         start < window.end &&
         end > window.start,
     );
+
     if (overlaps) {
-      setAvailabilityError("This window overlaps another availability window.");
+      setAvailabilityError(
+        "This window overlaps another availability window.",
+      );
       return;
     }
 
     const window = {
-      id: editingAvailabilityId ?? crypto.randomUUID(),
+      id:
+        editingAvailabilityId ??
+        crypto.randomUUID(),
       start,
       end,
     };
+
     setAvailability((current) =>
       editingAvailabilityId
-        ? current.map((item) => (item.id === editingAvailabilityId ? window : item))
+        ? current.map((item) =>
+            item.id === editingAvailabilityId
+              ? window
+              : item,
+          )
         : [...current, window],
     );
+
     setEditingAvailabilityId(null);
+    setAvailabilityStartDate("");
+    setAvailabilityEndDate("");
+    setAvailabilityStart("09:00");
+    setAvailabilityEnd("11:00");
     setAvailabilityError("");
     setPlannerError("");
+
     clearSchedule();
   }
 
-  function editAvailability(window: AvailabilityBlock) {
+  function editAvailability(
+    window: AvailabilityBlock,
+  ) {
     setEditingAvailabilityId(window.id);
-    setAvailabilityStartDate(window.start.slice(0, 10));
+
+    setAvailabilityStartDate(
+      window.start.slice(0, 10),
+    );
     setAvailabilityEndDate(window.end.slice(0, 10));
     setAvailabilityStart(window.start.slice(11, 16));
     setAvailabilityEnd(window.end.slice(11, 16));
+
     setAvailabilityError("");
     clearSchedule();
   }
@@ -214,34 +333,71 @@ export function StudyPlanner() {
     setAvailabilityError("");
   }
 
-  async function submitPlanner(event: FormEvent<HTMLFormElement>) {
+  async function submitPlanner(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
+
     if (!tasks.length || !availability.length) {
-      setPlannerError("Add at least one task and one availability window to continue.");
+      setPlannerError(
+        "Add at least one task and one availability window.",
+      );
       return;
     }
 
-    const sessionLength = sessionMinutes ? Number(sessionMinutes) : null;
+    const sessionLength = sessionMinutes
+      ? Number(sessionMinutes)
+      : null;
+
     const minimumBreak = Number(minBreakMinutes);
-    if (sessionLength !== null && (!Number.isSafeInteger(sessionLength) || sessionLength < 1)) {
-      setPlannerError("Session length must be a whole number greater than zero.");
+
+    if (
+      sessionLength !== null &&
+      (!Number.isSafeInteger(sessionLength) ||
+        sessionLength < 1)
+    ) {
+      setPlannerError(
+        "Session length must be a whole number greater than zero.",
+      );
       return;
     }
-    if (!Number.isSafeInteger(minimumBreak) || minimumBreak < 0) {
-      setPlannerError("Minimum break must be a whole number of zero or more.");
+
+    if (
+      !Number.isSafeInteger(minimumBreak) ||
+      minimumBreak < 0
+    ) {
+      setPlannerError(
+        "Minimum break must be zero or more minutes.",
+      );
       return;
     }
 
     const input: PlannerInput = {
-      tasks: tasks.map(({ id, name, course, deadline, estimated_minutes, priority }) => ({
-        id,
-        name,
-        course,
-        deadline,
-        estimated_minutes,
-        priority,
-      })),
-      availability: availability.map(({ start, end }) => ({ start, end })),
+      tasks: tasks.map(
+        ({
+          id,
+          name,
+          course,
+          deadline,
+          estimated_minutes,
+          priority,
+        }) => ({
+          id,
+          name,
+          course,
+          deadline,
+          estimated_minutes,
+          priority,
+        }),
+      ),
+
+      availability: availability.map(
+        ({ start, end }) => ({
+          start,
+          end,
+        }),
+      ),
+
       preferences: {
         study_period: studyPeriod,
         session_minutes: sessionLength,
@@ -249,6 +405,7 @@ export function StudyPlanner() {
         spread_across_days: spreadAcrossDays,
       },
     };
+
     setPlannerError("");
     setPlanningMessage("");
     setPlanningState("loading");
@@ -259,88 +416,148 @@ export function StudyPlanner() {
     try {
       const response = await fetch("/api/plan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(input),
       });
 
       let body: unknown;
+
       try {
         body = await response.json();
       } catch {
-        throw new Error("The planning API returned an invalid response.");
+        throw new Error(
+          "The planning API returned an invalid response.",
+        );
       }
 
       if (!isPlannerApiResponse(body)) {
-        throw new Error("The planning API returned an unexpected response.");
+        throw new Error(
+          "The planning API returned an unexpected response.",
+        );
       }
+
       if (body.status === "infeasible") {
         setPlanningState("infeasible");
-        setPlanningMessage("There isn't enough available study time to complete all your tasks before their deadlines.");
+
+        setPlanningMessage(
+          "Not enough available time to complete all tasks before their deadlines.",
+        );
+
         setScheduledTasks([]);
         return;
       }
+
       if (body.status === "error") {
         throw new Error(body.message);
       }
+
       if (!response.ok) {
-        throw new Error(`The planning API returned HTTP ${response.status}.`);
+        throw new Error(
+          `The planning API returned HTTP ${response.status}.`,
+        );
       }
 
-      const taskIds = new Set(input.tasks.map((task) => task.id));
-      if (body.schedule.blocks.some((block) => !taskIds.has(block.task_id))) {
-        throw new Error("The planning API returned a session for an unknown task.");
+      const taskIds = new Set(
+        input.tasks.map((task) => task.id),
+      );
+
+      if (
+        body.schedule.blocks.some(
+          (block) => !taskIds.has(block.task_id),
+        )
+      ) {
+        throw new Error(
+          "The planning API returned a session for an unknown task.",
+        );
       }
 
       setSchedule(body.schedule);
-      setPlanningState(body.schedule.blocks.length ? "success" : "empty");
-      setPlanningMessage(body.schedule.blocks.length ? "" : "The planner returned no study sessions.");
+
+      setPlanningState(
+        body.schedule.blocks.length
+          ? "success"
+          : "empty",
+      );
+
+      setPlanningMessage(
+        body.schedule.blocks.length
+          ? ""
+          : "No study sessions were generated.",
+      );
     } catch (error) {
       setPlanningState("error");
+
       setPlanningMessage(
         error instanceof TypeError
-          ? "Unable to connect to the planning API. Check that the backend is running and try again."
+          ? "Unable to connect to the planning API. Check that the backend is running."
           : error instanceof Error
             ? error.message
-            : "Unable to generate a study schedule.",
+            : "Unable to generate a schedule.",
       );
     } finally {
       setIsGenerating(false);
     }
   }
 
-  const plannedMinutes = tasks.reduce((total, task) => total + task.estimated_minutes, 0);
+  const plannedMinutes = tasks.reduce(
+    (total, task) =>
+      total + task.estimated_minutes,
+    0,
+  );
 
   return (
     <div className="planner-app">
       <header className="planner-header">
         <div className="brand">
-          <span className="brand-name">Study Planner</span>
+          <span className="brand-name">
+            Study Planner
+          </span>
         </div>
       </header>
 
       <main className="planner-main">
-        <section aria-labelledby="welcome-title" className="planner-hero">
-          <h1 id="welcome-title">Plan your study week.</h1>
-          <p className="planner-intro">Add your study tasks and available times to build a weekly schedule.</p>
+        <section
+          aria-labelledby="welcome-title"
+          className="planner-hero"
+        >
+          <h1 id="welcome-title">Study Planner</h1>
+
+          <p className="planner-intro">
+            Add your tasks and availability, then
+            generate a study schedule.
+          </p>
         </section>
 
-        <fieldset aria-label="Planner input" className="planner-layout planner-fieldset" disabled={isGenerating}>
-          <section aria-labelledby="builder-title" className="planner-card builder-card">
+        <fieldset
+          aria-label="Planner input"
+          className="planner-layout planner-fieldset"
+          disabled={isGenerating}
+        >
+          <section
+            aria-labelledby="builder-title"
+            className="planner-card builder-card"
+          >
             <header className="planner-card-heading">
-              <div>
-                <p className="eyebrow">START WITH THE BASICS</p>
-                <h2 id="builder-title">Build your plan</h2>
-              </div>
-              <span className="planner-card-icon"><Icon name="check" size={18} /></span>
+              <h2 id="builder-title">
+                Plan Details
+              </h2>
             </header>
 
-            <form className="planner-form-section" onSubmit={addTask}>
+            {/* Tasks */}
+
+            <form
+              className="planner-form-section"
+              onSubmit={addTask}
+            >
               <div className="planner-section-heading">
-                <span className="planner-step">01</span>
-                <div><h3>Add a task</h3><p>What do you need to work on?</p></div>
+                <h3>Tasks</h3>
               </div>
+
               <label className="planner-field">
                 <span>Task name</span>
+
                 <input
                   autoComplete="off"
                   className="planner-input"
@@ -348,27 +565,42 @@ export function StudyPlanner() {
                     setTaskName(event.target.value);
                     setTaskError("");
                   }}
-                  placeholder="e.g. Review biology lecture notes"
+                  placeholder="Review biology lecture notes"
                   required
                   value={taskName}
                 />
               </label>
+
               <div className="task-details-grid">
                 <label className="planner-field">
-                  <span>Course <span className="field-optional">(optional)</span></span>
+                  <span>
+                    Course{" "}
+                    <span className="field-optional">
+                      (optional)
+                    </span>
+                  </span>
+
                   <input
                     className="planner-input"
-                    onChange={(event) => setTaskCourse(event.target.value)}
-                    placeholder="e.g. BIOL 005"
+                    onChange={(event) =>
+                      setTaskCourse(
+                        event.target.value,
+                      )
+                    }
+                    placeholder="BIOL 005"
                     value={taskCourse}
                   />
                 </label>
+
                 <label className="planner-field">
                   <span>Deadline</span>
+
                   <input
                     className="planner-input"
                     onChange={(event) => {
-                      setTaskDeadline(event.target.value);
+                      setTaskDeadline(
+                        event.target.value,
+                      );
                       setTaskError("");
                     }}
                     required
@@ -376,14 +608,20 @@ export function StudyPlanner() {
                     value={taskDeadline}
                   />
                 </label>
+
                 <label className="planner-field">
-                  <span>Estimated study time</span>
+                  <span>
+                    Estimated study time
+                  </span>
+
                   <div className="planner-input-wrap">
                     <input
                       className="planner-input"
                       min="1"
                       onChange={(event) => {
-                        setTaskMinutes(event.target.value);
+                        setTaskMinutes(
+                          event.target.value,
+                        );
                         setTaskError("");
                       }}
                       required
@@ -391,42 +629,76 @@ export function StudyPlanner() {
                       type="number"
                       value={taskMinutes}
                     />
-                    <span className="input-suffix">minutes</span>
+
+                    <span className="input-suffix">
+                      minutes
+                    </span>
                   </div>
                 </label>
+
                 <label className="planner-field">
                   <span>Priority</span>
+
                   <select
                     className="planner-input"
-                    onChange={(event) => setTaskPriority(event.target.value)}
+                    onChange={(event) =>
+                      setTaskPriority(
+                        event.target.value,
+                      )
+                    }
                     required
                     value={taskPriority}
                   >
-                    <option disabled value="">Select priority</option>
-                    <option value="1">1 · Low</option>
-                    <option value="2">2 · Medium</option>
-                    <option value="3">3 · High</option>
+                    <option disabled value="">
+                      Select priority
+                    </option>
+
+                    <option value="1">Low</option>
+                    <option value="2">Medium</option>
+                    <option value="3">High</option>
                   </select>
                 </label>
               </div>
+
               <div className="task-submit-row">
-                {taskError && <p className="planner-error" role="alert">{taskError}</p>}
-                <button className="planner-button" type="submit"><Icon name="plus" size={17} /> Add task</button>
+                {taskError && (
+                  <p
+                    className="planner-error"
+                    role="alert"
+                  >
+                    {taskError}
+                  </p>
+                )}
+
+                <button
+                  className="planner-button"
+                  type="submit"
+                >
+                  Add Task
+                </button>
               </div>
             </form>
 
-            <form className="planner-form-section availability-form" onSubmit={addAvailability}>
+            {/* Availability */}
+
+            <form
+              className="planner-form-section availability-form"
+              onSubmit={addAvailability}
+            >
               <div className="planner-section-heading">
-                <span className="planner-step">02</span>
-                <div><h3>Set your availability</h3><p>Choose the start and end of an open time window.</p></div>
+                <h3>Availability</h3>
               </div>
+
               <div className="planner-form-row availability-date-row">
                 <label className="planner-field">
                   <span>Start date</span>
+
                   <input
                     className="planner-input"
                     onChange={(event) => {
-                      setAvailabilityStartDate(event.target.value);
+                      setAvailabilityStartDate(
+                        event.target.value,
+                      );
                       setAvailabilityError("");
                     }}
                     required
@@ -434,12 +706,16 @@ export function StudyPlanner() {
                     value={availabilityStartDate}
                   />
                 </label>
+
                 <label className="planner-field">
                   <span>End date</span>
+
                   <input
                     className="planner-input"
                     onChange={(event) => {
-                      setAvailabilityEndDate(event.target.value);
+                      setAvailabilityEndDate(
+                        event.target.value,
+                      );
                       setAvailabilityError("");
                     }}
                     required
@@ -448,13 +724,17 @@ export function StudyPlanner() {
                   />
                 </label>
               </div>
+
               <div className="planner-form-row time-row">
                 <label className="planner-field">
                   <span>Start time</span>
+
                   <input
                     className="planner-input"
                     onChange={(event) => {
-                      setAvailabilityStart(event.target.value);
+                      setAvailabilityStart(
+                        event.target.value,
+                      );
                       setAvailabilityError("");
                     }}
                     required
@@ -462,12 +742,16 @@ export function StudyPlanner() {
                     value={availabilityStart}
                   />
                 </label>
+
                 <label className="planner-field">
                   <span>End time</span>
+
                   <input
                     className="planner-input"
                     onChange={(event) => {
-                      setAvailabilityEnd(event.target.value);
+                      setAvailabilityEnd(
+                        event.target.value,
+                      );
                       setAvailabilityError("");
                     }}
                     required
@@ -475,68 +759,132 @@ export function StudyPlanner() {
                     value={availabilityEnd}
                   />
                 </label>
-                <button className="planner-button" type="submit">
-                  <Icon name="plus" size={17} /> {editingAvailabilityId ? "Save window" : "Add window"}
+
+                <button
+                  className="planner-button"
+                  type="submit"
+                >
+                  {editingAvailabilityId
+                    ? "Save Window"
+                    : "Add Window"}
                 </button>
               </div>
-              {availabilityError && <p className="planner-error" role="alert">{availabilityError}</p>}
+
+              {availabilityError && (
+                <p
+                  className="planner-error"
+                  role="alert"
+                >
+                  {availabilityError}
+                </p>
+              )}
+
               {editingAvailabilityId && (
-                <button className="cancel-edit-button" onClick={cancelAvailabilityEdit} type="button">
+                <button
+                  className="cancel-edit-button"
+                  onClick={
+                    cancelAvailabilityEdit
+                  }
+                  type="button"
+                >
                   Cancel editing
                 </button>
               )}
             </form>
 
-            <section aria-labelledby="preferences-title" className="planner-form-section">
+            {/* Preferences */}
+
+            <section
+              aria-labelledby="preferences-title"
+              className="planner-form-section"
+            >
               <div className="planner-section-heading">
-                <span className="planner-step">03</span>
-                <div><h3 id="preferences-title">Scheduling preferences</h3><p>Guide how the planner fits study sessions into your time.</p></div>
+                <h3 id="preferences-title">
+                  Preferences
+                </h3>
               </div>
+
               <div className="task-details-grid">
                 <label className="planner-field">
                   <span>Preferred study time</span>
+
                   <select
                     className="planner-input"
                     onChange={(event) => {
-                      const value = event.target.value;
-                      if (value === "morning" || value === "afternoon" || value === "evening" || value === "any") {
+                      const value =
+                        event.target.value;
+
+                      if (
+                        value === "morning" ||
+                        value === "afternoon" ||
+                        value === "evening" ||
+                        value === "any"
+                      ) {
                         setStudyPeriod(value);
                       }
+
                       clearSchedule();
                     }}
                     value={studyPeriod}
                   >
-                    <option value="any">Any time</option>
-                    <option value="morning">Morning</option>
-                    <option value="afternoon">Afternoon</option>
-                    <option value="evening">Evening</option>
+                    <option value="any">
+                      Any time
+                    </option>
+
+                    <option value="morning">
+                      Morning
+                    </option>
+
+                    <option value="afternoon">
+                      Afternoon
+                    </option>
+
+                    <option value="evening">
+                      Evening
+                    </option>
                   </select>
                 </label>
+
                 <label className="planner-field">
-                  <span>Preferred session length <span className="field-optional">(optional)</span></span>
+                  <span>
+                    Preferred session length{" "}
+                    <span className="field-optional">
+                      (optional)
+                    </span>
+                  </span>
+
                   <div className="planner-input-wrap">
                     <input
                       className="planner-input"
                       min="1"
                       onChange={(event) => {
-                        setSessionMinutes(event.target.value);
+                        setSessionMinutes(
+                          event.target.value,
+                        );
                         clearSchedule();
                       }}
                       step="1"
                       type="number"
                       value={sessionMinutes}
                     />
-                    <span className="input-suffix">minutes</span>
+
+                    <span className="input-suffix">
+                      minutes
+                    </span>
                   </div>
                 </label>
+
                 <label className="planner-field">
-                  <span>Minimum break between sessions</span>
+                  <span>Minimum break</span>
+
                   <div className="planner-input-wrap">
                     <input
                       className="planner-input"
                       min="0"
                       onChange={(event) => {
-                        setMinBreakMinutes(event.target.value);
+                        setMinBreakMinutes(
+                          event.target.value,
+                        );
                         clearSchedule();
                       }}
                       required
@@ -544,125 +892,266 @@ export function StudyPlanner() {
                       type="number"
                       value={minBreakMinutes}
                     />
-                    <span className="input-suffix">minutes</span>
+
+                    <span className="input-suffix">
+                      minutes
+                    </span>
                   </div>
                 </label>
+
                 <label className="preference-toggle">
                   <input
                     checked={spreadAcrossDays}
                     onChange={(event) => {
-                      setSpreadAcrossDays(event.target.checked);
+                      setSpreadAcrossDays(
+                        event.target.checked,
+                      );
                       clearSchedule();
                     }}
                     type="checkbox"
                   />
-                  <span>Spread study across days when possible</span>
+
+                  <span>
+                    Spread sessions across days
+                  </span>
                 </label>
               </div>
             </section>
           </section>
 
-          <section aria-labelledby="preview-title" className="planner-card preview-card">
+          {/* Current input preview */}
+
+          <section
+            aria-labelledby="preview-title"
+            className="planner-card preview-card"
+          >
             <header className="planner-card-heading preview-heading">
-              <div>
-                <p className="eyebrow">UPDATES AS YOU GO</p>
-                <h2 id="preview-title">Your plan</h2>
-              </div>
-              <span className="live-indicator"><span /> LIVE PREVIEW</span>
+              <h2 id="preview-title">
+                Current Plan
+              </h2>
             </header>
 
             <div className="plan-summary">
-              <div><strong>{tasks.length}</strong><span>{tasks.length === 1 ? "task" : "tasks"}</span></div>
+              <div>
+                <strong>{tasks.length}</strong>
+                <span>
+                  {tasks.length === 1
+                    ? "task"
+                    : "tasks"}
+                </span>
+              </div>
+
               <span className="summary-divider" />
-              <div><strong>{availability.length}</strong><span>{availability.length === 1 ? "time window" : "time windows"}</span></div>
-              {plannedMinutes > 0 && <span className="summary-total">{formatDuration(plannedMinutes)} of study</span>}
+
+              <div>
+                <strong>
+                  {availability.length}
+                </strong>
+
+                <span>
+                  {availability.length === 1
+                    ? "time window"
+                    : "time windows"}
+                </span>
+              </div>
+
+              {plannedMinutes > 0 && (
+                <span className="summary-total">
+                  {formatDuration(plannedMinutes)}{" "}
+                  total
+                </span>
+              )}
             </div>
 
-            <section aria-labelledby="preview-tasks-title" className="preview-section">
+            <section className="preview-section">
               <header className="preview-section-heading">
-                <h3 id="preview-tasks-title"><Icon name="book" size={16} /> Tasks</h3>
+                <h3>Tasks</h3>
                 <span>{tasks.length}</span>
               </header>
+
               {tasks.length ? (
                 <ul className="preview-list">
                   {tasks.map((task) => (
-                    <li className="preview-item" key={task.id}>
-                      <span className="preview-item-mark"><Icon name="check" size={14} /></span>
+                    <li
+                      className="preview-item"
+                      key={task.id}
+                    >
                       <span className="preview-item-title">
                         <strong>{task.name}</strong>
-                        <small>{task.course || "No course"} · Priority {task.priority} · Due {formatDateTime(task.deadline)}</small>
+
+                        <small>
+                          {task.course ||
+                            "No course"}
+                          {" · "}
+                          {task.priority === 3
+                            ? "High"
+                            : task.priority === 2
+                              ? "Medium"
+                              : "Low"}
+                          {" priority · Due "}
+                          {formatDateTime(
+                            task.deadline,
+                          )}
+                        </small>
                       </span>
-                      <span className="preview-item-detail">{formatDuration(task.estimated_minutes)}</span>
+
+                      <span className="preview-item-detail">
+                        {formatDuration(
+                          task.estimated_minutes,
+                        )}
+                      </span>
+
                       <button
                         aria-label={`Remove ${task.name}`}
                         className="remove-item"
                         onClick={() => {
-                          setTasks((current) => current.filter((item) => item.id !== task.id));
+                          setTasks((current) =>
+                            current.filter(
+                              (item) =>
+                                item.id !==
+                                task.id,
+                            ),
+                          );
+
                           clearSchedule();
                         }}
                         type="button"
-                      >Remove</button>
+                      >
+                        Remove
+                      </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="preview-empty">Your tasks will appear here.</p>
+                <p className="preview-empty">
+                  No tasks added.
+                </p>
               )}
             </section>
 
-            <section aria-labelledby="preview-availability-title" className="preview-section">
+            <section className="preview-section">
               <header className="preview-section-heading">
-                <h3 id="preview-availability-title"><Icon name="calendar" size={16} /> Availability</h3>
-                <span>{availability.length}</span>
+                <h3>Availability</h3>
+                <span>
+                  {availability.length}
+                </span>
               </header>
+
               {availability.length ? (
                 <ul className="preview-list">
-                  {availability.map((window) => (
-                    <li className="preview-item availability-item" key={window.id}>
-                      <span className="availability-day"><Icon name="calendar" size={13} /></span>
-                      <span className="preview-item-title">
-                        <strong>{formatAvailabilityDates(window.start, window.end)}</strong>
-                        <small>{formatTime(window.start.slice(11, 16))} – {formatTime(window.end.slice(11, 16))}</small>
-                      </span>
-                      <button
-                        aria-label={`Edit availability ${formatAvailabilityDates(window.start, window.end)}`}
-                        className="remove-item"
-                        onClick={() => editAvailability(window)}
-                        type="button"
-                      >Edit</button>
-                      <button
-                        aria-label={`Remove availability ${formatAvailabilityDates(window.start, window.end)}`}
-                        className="remove-item"
-                        onClick={() => {
-                          setAvailability((current) => current.filter((item) => item.id !== window.id));
-                          if (editingAvailabilityId === window.id) cancelAvailabilityEdit();
-                          clearSchedule();
-                        }}
-                        type="button"
-                      >Remove</button>
-                    </li>
-                  ))}
+                  {availability.map(
+                    (window) => (
+                      <li
+                        className="preview-item availability-item"
+                        key={window.id}
+                      >
+                        <span className="preview-item-title">
+                          <strong>
+                            {formatAvailabilityDates(
+                              window.start,
+                              window.end,
+                            )}
+                          </strong>
+
+                          <small>
+                            {formatTime(
+                              window.start.slice(
+                                11,
+                                16,
+                              ),
+                            )}
+                            {" – "}
+                            {formatTime(
+                              window.end.slice(
+                                11,
+                                16,
+                              ),
+                            )}
+                          </small>
+                        </span>
+
+                        <button
+                          aria-label="Edit availability"
+                          className="remove-item"
+                          onClick={() =>
+                            editAvailability(
+                              window,
+                            )
+                          }
+                          type="button"
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          aria-label="Remove availability"
+                          className="remove-item"
+                          onClick={() => {
+                            setAvailability(
+                              (current) =>
+                                current.filter(
+                                  (item) =>
+                                    item.id !==
+                                    window.id,
+                                ),
+                            );
+
+                            if (
+                              editingAvailabilityId ===
+                              window.id
+                            ) {
+                              cancelAvailabilityEdit();
+                            }
+
+                            clearSchedule();
+                          }}
+                          type="button"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ),
+                  )}
                 </ul>
               ) : (
-                <p className="preview-empty">Your open time windows will appear here.</p>
+                <p className="preview-empty">
+                  No availability added.
+                </p>
               )}
             </section>
           </section>
         </fieldset>
 
-        <form className="planner-submit-section" onSubmit={submitPlanner}>
-          {plannerError && <p className="planner-error" role="alert">{plannerError}</p>}
-          <button className="planner-button planner-submit-button" disabled={isGenerating} type="submit">
-            {isGenerating ? "Generating schedule…" : "Generate schedule"}
+        <form
+          className="planner-submit-section"
+          onSubmit={submitPlanner}
+        >
+          {plannerError && (
+            <p
+              className="planner-error"
+              role="alert"
+            >
+              {plannerError}
+            </p>
+          )}
+
+          <button
+            className="planner-button planner-submit-button"
+            disabled={isGenerating}
+            type="submit"
+          >
+            {isGenerating
+              ? "Generating..."
+              : "Generate Schedule"}
           </button>
         </form>
 
         <ScheduleOutput
+          availability={availability}
           message={planningMessage}
           schedule={schedule}
           state={planningState}
           tasks={scheduledTasks}
-          availability={availability}
         />
       </main>
     </div>
