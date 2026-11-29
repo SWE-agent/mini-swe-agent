@@ -1,24 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --color-forest: #244b3a;
+  --color-forest: #315c4d;
   --color-moss: #557a62;
-  --color-canvas: #f4f6f1;
-  --color-ink: #20332a;
-  --color-muted: #78867d;
-  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f7f7f7;
+  --color-ink: #222222;
+  --color-muted: #666666;
+  --font-sans: Arial, Helvetica, sans-serif;
 }
 
 :root {
   color-scheme: light;
-  --canvas: #f4f6f1;
-  --surface: #fff;
-  --ink: #20332a;
-  --muted: #78867d;
-  --line: #e8ece6;
-  --forest: #244b3a;
-  --danger: #a54f46;
-  --mint: #e9f3eb;
+
+  --canvas: #f7f7f7;
+  --surface: #ffffff;
+  --ink: #222222;
+  --muted: #666666;
+  --line: #dddddd;
+  --forest: #315c4d;
+  --danger: #b42318;
+  --mint: #eef4f1;
 }
 
 * {
@@ -33,29 +34,27 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--ink);
-  font-family: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-family: Verdana, Arial, sans-serif;
   font-size: 14px;
-  -webkit-font-smoothing: antialiased;
 }
 
 button,
 input,
 select {
   font: inherit;
-}
-
-button,
-input,
-select {
   -webkit-tap-highlight-color: transparent;
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #91b9a0;
-  outline-offset: 3px;
+  outline: 2px solid #7ba18f;
+  outline-offset: 2px;
 }
+
+/* -------------------------------------------------- */
+/* APP */
+/* -------------------------------------------------- */
 
 .planner-app {
   min-height: 100vh;
@@ -69,12 +68,17 @@ select:focus-visible {
 
 .planner-header {
   display: flex;
-  min-height: 82px;
+  min-height: 68px;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 42px;
+  padding: 14px 42px;
   border-bottom: 1px solid var(--line);
+  background: #fff;
 }
+
+/* -------------------------------------------------- */
+/* BRAND */
+/* -------------------------------------------------- */
 
 .brand {
   display: inline-flex;
@@ -84,23 +88,23 @@ select:focus-visible {
 
 .brand-mark {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--forest);
   color: #fff;
 }
 
 .brand-name {
-  color: var(--forest);
-  font-size: 19px;
-  font-weight: 750;
-  letter-spacing: -0.8px;
+  color: #222;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
 }
 
 .brand-name span {
-  color: #76917d;
+  color: #777;
   font-weight: 500;
 }
 
@@ -108,10 +112,10 @@ select:focus-visible {
 .live-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: #78867d;
-  font-size: 11px;
-  font-weight: 550;
+  gap: 6px;
+  color: #777;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .local-preview > span,
@@ -119,59 +123,62 @@ select:focus-visible {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #75a180;
+  background: #6b927e;
 }
 
+/* -------------------------------------------------- */
+/* MAIN */
+/* -------------------------------------------------- */
+
 .planner-main {
-  padding: 48px 42px 28px;
+  padding: 36px 42px 28px;
 }
 
 .planner-hero {
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 
+/*
+  Keep this class harmless in case any eyebrow elements
+  still exist temporarily in the JSX.
+*/
 .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 13px;
-  color: #87958a;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.25px;
-}
-
-.planner-hero .eyebrow svg {
-  color: #ca9a59;
+  display: none;
 }
 
 .planner-hero h1 {
   margin: 0;
-  color: #25392e;
-  font-size: clamp(32px, 4vw, 46px);
-  font-weight: 620;
-  letter-spacing: -2.2px;
-  line-height: 1.12;
+  color: #222;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
 }
 
 .planner-hero h1 em {
-  color: #66816b;
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 500;
+  color: inherit;
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
 }
 
 .planner-intro {
-  margin: 12px 0 0;
-  color: #7d8b81;
-  font-size: 13px;
-  line-height: 1.6;
+  max-width: 620px;
+  margin: 8px 0 0;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.5;
 }
+
+/* -------------------------------------------------- */
+/* MAIN LAYOUT */
+/* -------------------------------------------------- */
 
 .planner-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   align-items: start;
-  gap: 20px;
+  gap: 24px;
 }
 
 .planner-fieldset {
@@ -182,13 +189,17 @@ select:focus-visible {
   border: 0;
 }
 
+/* -------------------------------------------------- */
+/* CARDS */
+/* -------------------------------------------------- */
+
 .planner-card {
   min-width: 0;
-  padding: 23px;
+  padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 0 4px 16px rgb(36 57 43 / 3%);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
 }
 
 .planner-card-heading {
@@ -196,45 +207,45 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 19px;
-}
-
-.planner-card-heading .eyebrow {
-  margin-bottom: 6px;
-  font-size: 9px;
+  margin-bottom: 18px;
 }
 
 .planner-card-heading h2 {
   margin: 0;
-  color: #2b3d32;
+  color: #222;
   font-size: 20px;
-  font-weight: 660;
-  letter-spacing: -0.6px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
 }
 
-.planner-card-icon,
-.planner-step,
-.preview-section-heading > span {
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: #f0f5ef;
-  color: #64816a;
-}
-
+/*
+  Decorative icon treatment intentionally flattened.
+*/
 .planner-card-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: var(--mint);
-  color: #5c8064;
+  display: none;
 }
+
+/*
+  Numbered step badges are intentionally hidden.
+*/
+.planner-step {
+  display: none;
+}
+
+/* -------------------------------------------------- */
+/* FORM SECTIONS */
+/* -------------------------------------------------- */
 
 .planner-form-section {
   display: grid;
   gap: 14px;
   padding: 20px 0;
-  border-top: 1px solid #edf0ec;
+  border-top: 1px solid #e9e9e9;
+}
+
+.planner-form-section:first-of-type {
+  border-top: 0;
+  padding-top: 4px;
 }
 
 .planner-form-section:last-child {
@@ -242,40 +253,35 @@ select:focus-visible {
 }
 
 .planner-section-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  margin-bottom: 2px;
-}
-
-.planner-step {
-  width: 25px;
-  height: 25px;
-  flex: 0 0 auto;
-  font-size: 10px;
-  font-weight: 700;
+  display: block;
+  margin-bottom: 4px;
 }
 
 .planner-section-heading h3 {
-  margin: 1px 0 4px;
-  color: #3a4b41;
-  font-size: 13px;
-  font-weight: 670;
+  margin: 0;
+  color: #333;
+  font-size: 16px;
+  font-weight: 650;
 }
 
 .planner-section-heading p {
-  margin: 0;
-  color: #8a968e;
-  font-size: 11px;
+  margin: 4px 0 0;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.4;
 }
+
+/* -------------------------------------------------- */
+/* FORM FIELDS */
+/* -------------------------------------------------- */
 
 .planner-field {
   display: grid;
   min-width: 0;
   gap: 7px;
-  color: #64746a;
-  font-size: 10px;
-  font-weight: 650;
+  color: #444;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .planner-input {
@@ -283,20 +289,25 @@ select:focus-visible {
   min-width: 0;
   min-height: 42px;
   padding: 0 12px;
-  border: 1px solid #e3e9e2;
-  border-radius: 10px;
-  background: #fbfcfa;
-  color: #3c4d42;
-  font-size: 12px;
-  font-weight: 450;
+  border: 1px solid #d5d5d5;
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  font-size: 14px;
+  font-weight: 400;
 }
 
 .planner-input::placeholder {
-  color: #a0aaa2;
+  color: #999;
+}
+
+.planner-input:hover {
+  border-color: #bdbdbd;
 }
 
 .planner-input:focus {
-  border-color: #8aab90;
+  border-color: #6f9381;
+  outline: none;
 }
 
 .planner-form-row {
@@ -325,23 +336,27 @@ select:focus-visible {
 }
 
 .field-optional {
-  color: #929e95;
-  font-weight: 450;
+  color: #888;
+  font-weight: 400;
 }
+
+/* -------------------------------------------------- */
+/* PREFERENCES */
+/* -------------------------------------------------- */
 
 .preference-toggle {
   display: flex;
   min-height: 42px;
   align-items: center;
   gap: 9px;
-  color: #64746a;
-  font-size: 10px;
-  font-weight: 650;
+  color: #444;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .preference-toggle input {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
   accent-color: var(--forest);
 }
 
@@ -350,7 +365,7 @@ select:focus-visible {
 }
 
 .planner-input-wrap .planner-input {
-  padding-right: 60px;
+  padding-right: 64px;
 }
 
 .input-suffix {
@@ -358,10 +373,14 @@ select:focus-visible {
   top: 50%;
   right: 12px;
   transform: translateY(-50%);
-  color: #98a39a;
-  font-size: 10px;
-  font-weight: 450;
+  color: #777;
+  font-size: 12px;
+  font-weight: 400;
 }
+
+/* -------------------------------------------------- */
+/* BUTTONS */
+/* -------------------------------------------------- */
 
 .planner-button {
   display: inline-flex;
@@ -369,40 +388,53 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 0 14px;
+  padding: 0 15px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--forest);
   color: #fff;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 150ms ease, transform 150ms ease;
+  transition:
+    background 120ms ease,
+    opacity 120ms ease;
 }
 
 .planner-button:hover {
-  transform: translateY(-1px);
-  background: #315d48;
+  background: #264c40;
+}
+
+.planner-button:active {
+  background: #1f4036;
 }
 
 .planner-button:disabled {
-  opacity: 0.65;
+  opacity: 0.55;
   cursor: wait;
 }
 
 .time-row {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    auto;
 }
 
 .availability-date-row {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* -------------------------------------------------- */
+/* ERRORS */
+/* -------------------------------------------------- */
+
 .planner-error {
-  margin: -5px 0 0;
+  margin: -4px 0 0;
   color: var(--danger);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .cancel-edit-button {
@@ -410,8 +442,8 @@ select:focus-visible {
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: #78867d;
-  font-size: 10px;
+  color: #666;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -419,46 +451,55 @@ select:focus-visible {
   color: var(--danger);
 }
 
+/* -------------------------------------------------- */
+/* GENERATE SECTION */
+/* -------------------------------------------------- */
+
 .planner-submit-section {
   display: grid;
-  justify-items: center;
-  gap: 11px;
+  justify-items: end;
+  gap: 10px;
   margin-top: 20px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
+  padding: 20px 0 0;
+  border: 0;
+  background: transparent;
 }
 
 .planner-submit-section > .planner-error {
+  justify-self: stretch;
   margin: 0;
 }
 
 .planner-submit-button {
-  min-width: 190px;
-  min-height: 46px;
-  font-size: 12px;
+  min-width: 180px;
+  min-height: 44px;
+  font-size: 14px;
 }
 
+/* -------------------------------------------------- */
+/* SUBMITTED INPUT DEBUG */
+/* -------------------------------------------------- */
+
 .submitted-input {
-  width: min(100%, 680px);
-  color: #617267;
-  font-size: 11px;
+  width: 100%;
+  color: #555;
+  font-size: 12px;
 }
 
 .submitted-input p {
   margin: 2px 0 9px;
-  text-align: center;
 }
 
 .submitted-input details {
-  border-top: 1px solid var(--line);
-  padding-top: 9px;
+  padding-top: 10px;
+  border-top: 1px solid #e6e6e6;
 }
 
 .submitted-input summary {
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  font-weight: 650;
 }
 
 .submitted-input pre {
@@ -466,44 +507,62 @@ select:focus-visible {
   overflow: auto;
   margin: 10px 0 0;
   padding: 12px;
-  border-radius: 9px;
-  background: #f7f9f6;
-  color: #42584a;
-  font-size: 10px;
+  border: 1px solid #e2e2e2;
+  border-radius: 6px;
+  background: #fafafa;
+  color: #333;
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    monospace;
+  font-size: 11px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+/* -------------------------------------------------- */
+/* PREVIEW */
+/* -------------------------------------------------- */
+
 .preview-card {
-  position: sticky;
-  top: 20px;
+  position: static;
 }
 
 .preview-heading {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
+/*
+  Any existing "live" indicator gets reduced to plain text.
+*/
 .live-indicator {
-  padding: 7px 9px;
-  border-radius: 20px;
-  background: #f1f6f0;
-  color: #6a826e;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.35px;
-  white-space: nowrap;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #777;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
+
+/* -------------------------------------------------- */
+/* PLAN SUMMARY */
+/* -------------------------------------------------- */
 
 .plan-summary {
   display: flex;
-  min-height: 62px;
+  min-height: 52px;
   align-items: center;
-  gap: 15px;
-  padding: 10px 13px;
-  border: 1px solid #e8eee7;
-  border-radius: 12px;
-  background: #f8faf7;
+  gap: 16px;
+  padding: 10px 0 14px;
+  border: 0;
+  border-bottom: 1px solid #e5e5e5;
+  border-radius: 0;
+  background: transparent;
 }
 
 .plan-summary > div {
@@ -512,21 +571,22 @@ select:focus-visible {
 }
 
 .plan-summary strong {
-  color: #38543e;
+  color: #333;
   font-size: 16px;
-  letter-spacing: -0.3px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
 }
 
 .plan-summary > div span,
 .summary-total {
-  color: #87948b;
-  font-size: 10px;
+  color: #777;
+  font-size: 12px;
 }
 
 .summary-divider {
   width: 1px;
-  height: 27px;
-  background: #e1e8e0;
+  height: 26px;
+  background: #dddddd;
 }
 
 .summary-total {
@@ -534,46 +594,59 @@ select:focus-visible {
   text-align: right;
 }
 
+/* -------------------------------------------------- */
+/* PREVIEW SECTIONS */
+/* -------------------------------------------------- */
+
 .preview-section {
-  padding-top: 19px;
+  padding-top: 18px;
 }
 
 .preview-section + .preview-section {
-  margin-top: 17px;
-  border-top: 1px solid #edf0ec;
+  margin-top: 16px;
+  border-top: 1px solid #e8e8e8;
 }
 
 .preview-section-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 9px;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
 .preview-section-heading h3 {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   margin: 0;
-  color: #3a4b41;
-  font-size: 12px;
-  font-weight: 670;
-}
-
-.preview-section-heading h3 svg {
-  color: #77917b;
-}
-
-.preview-section-heading > span {
-  min-width: 23px;
-  height: 23px;
-  font-size: 10px;
+  color: #333;
+  font-size: 14px;
   font-weight: 650;
 }
 
+.preview-section-heading h3 svg {
+  color: #666;
+}
+
+.preview-section-heading > span {
+  min-width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #777;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* -------------------------------------------------- */
+/* PREVIEW LIST */
+/* -------------------------------------------------- */
+
 .preview-list {
   display: grid;
-  gap: 2px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -583,69 +656,74 @@ select:focus-visible {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 9px;
-  min-height: 42px;
-  padding: 7px 0;
-  border-bottom: 1px solid #f0f2ef;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eeeeee;
 }
 
 .preview-item:last-child {
   border-bottom: 0;
 }
 
+/*
+  Keep these in case the JSX still renders them,
+  but make them visually quiet.
+*/
 .preview-item-mark,
 .availability-day {
   display: grid;
-  width: 23px;
-  height: 23px;
+  width: 22px;
+  height: 22px;
   place-items: center;
-  border-radius: 8px;
-  background: #edf4ed;
-  color: #6f8c74;
+  border-radius: 4px;
+  background: #f1f1f1;
+  color: #666;
+  font-size: 10px;
+  font-weight: 600;
 }
 
 .availability-day {
-  background: #f8f0e9;
-  color: #a27b56;
-  font-size: 9px;
-  font-weight: 700;
+  background: #f3f3f3;
+  color: #666;
 }
 
 .preview-item-title {
   display: grid;
   min-width: 0;
-  gap: 4px;
+  gap: 3px;
   overflow: hidden;
-  color: #52635a;
-  font-size: 11px;
+  color: #333;
+  font-size: 14px;
   text-overflow: ellipsis;
 }
 
 .preview-item-title strong {
   overflow: hidden;
-  font-size: 11px;
-  font-weight: 550;
+  color: #333;
+  font-size: 14px;
+  font-weight: 600;
   text-overflow: ellipsis;
 }
 
 .preview-item-title small {
-  color: #929e95;
-  font-size: 9px;
+  color: #777;
+  font-size: 12px;
   line-height: 1.4;
 }
 
 .preview-item-detail {
-  color: #87948b;
-  font-size: 10px;
+  color: #666;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .remove-item {
-  padding: 5px 0 5px 4px;
+  padding: 5px 0 5px 5px;
   border: 0;
   background: transparent;
-  color: #9aa49c;
-  font-size: 9px;
+  color: #777;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -655,12 +733,11 @@ select:focus-visible {
 
 .preview-empty {
   margin: 0;
-  padding: 12px;
-  border: 1px dashed #e2e8e1;
-  border-radius: 10px;
-  color: #929e95;
-  font-size: 11px;
-  text-align: center;
+  padding: 14px 0;
+  border: 0;
+  color: #888;
+  font-size: 12px;
+  text-align: left;
 }
 
 .preview-note {
@@ -669,23 +746,28 @@ select:focus-visible {
   gap: 8px;
   margin: 18px 0 0;
   padding-top: 14px;
-  border-top: 1px solid #edf0ec;
-  color: #809185;
-  font-size: 10px;
+  border-top: 1px solid #e8e8e8;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .preview-note svg {
   flex: 0 0 auto;
-  color: #77937d;
+  color: #666;
 }
+
+/* -------------------------------------------------- */
+/* FOOTER */
+/* -------------------------------------------------- */
 
 .planner-footer {
   display: flex;
   justify-content: space-between;
   gap: 14px;
   padding: 28px 2px 6px;
-  color: #929e95;
-  font-size: 10px;
+  color: #888;
+  font-size: 11px;
 }
 
 .planner-footer span:first-child {
@@ -695,136 +777,15 @@ select:focus-visible {
 }
 
 .planner-footer svg {
-  color: #8ba08b;
+  color: #777;
 }
 
-@media (max-width: 900px) {
-  .planner-header {
-    padding-right: 28px;
-    padding-left: 28px;
-  }
-
-  .planner-main {
-    padding: 38px 28px 24px;
-  }
-
-  .planner-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .preview-card {
-    position: static;
-  }
-}
-
-@media (max-width: 620px) {
-  .planner-header {
-    min-height: 68px;
-    padding: 13px 17px;
-  }
-
-  .brand-mark {
-    width: 30px;
-    height: 30px;
-  }
-
-  .brand-name {
-    font-size: 17px;
-  }
-
-  .local-preview {
-    gap: 6px;
-    font-size: 9px;
-  }
-
-  .planner-main {
-    padding: 30px 16px 20px;
-  }
-
-  .planner-hero {
-    margin-bottom: 24px;
-  }
-
-  .planner-hero h1 {
-    font-size: clamp(31px, 8vw, 39px);
-    letter-spacing: -1.7px;
-  }
-
-  .planner-intro {
-    max-width: 360px;
-    font-size: 12px;
-  }
-
-  .planner-card {
-    padding: 18px 16px;
-  }
-
-  .planner-form-section {
-    gap: 12px;
-    padding: 17px 0;
-  }
-
-  .task-details-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .task-submit-row {
-    align-items: flex-end;
-  }
-
-  .planner-footer {
-    flex-direction: column;
-    padding-top: 22px;
-  }
-}
-
-@media (max-width: 390px) {
-  .local-preview {
-    font-size: 8px;
-  }
-
-  .planner-button {
-    gap: 5px;
-    padding: 0 10px;
-    font-size: 10px;
-  }
-
-  .planner-form-row {
-    gap: 8px;
-  }
-
-  .time-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .availability-date-row {
-    grid-template-columns: 1fr;
-  }
-
-  .time-row .planner-button {
-    grid-column: 1 / -1;
-  }
-
-  .preview-item {
-    grid-template-columns: 23px minmax(0, 1fr) auto;
-    gap: 7px;
-  }
-
-  .preview-item-detail {
-    font-size: 9px;
-  }
-
-  .remove-item {
-    grid-column: 2 / -1;
-    justify-self: end;
-    padding-top: 0;
-  }
-}
-
-/* output schedule */
+/* -------------------------------------------------- */
+/* SCHEDULE OUTPUT */
+/* -------------------------------------------------- */
 
 .schedule-output-card {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 
 .schedule-output-heading {
@@ -832,11 +793,15 @@ select:focus-visible {
 }
 
 .schedule-description {
-  margin: 7px 0 0;
-  color: var(--muted);
-  font-size: 11px;
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 13px;
   line-height: 1.5;
 }
+
+/* -------------------------------------------------- */
+/* OPTIONAL PREVIEW CONTROLS */
+/* -------------------------------------------------- */
 
 .schedule-preview-controls {
   display: flex;
@@ -844,68 +809,70 @@ select:focus-visible {
   justify-content: space-between;
   gap: 14px;
   margin-bottom: 18px;
-  padding: 12px 14px;
-  border: 1px solid #e8eee7;
-  border-radius: 11px;
-  background: #f8faf7;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #e8e8e8;
+  border-radius: 0;
+  background: transparent;
 }
 
 .schedule-preview-controls label {
-  color: #64746a;
-  font-size: 11px;
-  font-weight: 650;
+  color: #444;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .schedule-state-select {
   width: auto;
   min-width: 190px;
   min-height: 36px;
-  background: white;
+  background: #fff;
 }
+
+/* -------------------------------------------------- */
+/* SCHEDULE STATUS */
+/* -------------------------------------------------- */
 
 .schedule-status {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 17px;
-  padding: 12px 14px;
-  border: 1px solid #dceade;
-  border-radius: 11px;
-  background: #f2f7f1;
+  margin-bottom: 16px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
 }
 
 .schedule-status-icon {
-  display: grid;
-  width: 25px;
-  height: 25px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: #dcebdd;
-  color: #52785a;
+  display: none;
 }
 
 .schedule-status > div {
   display: grid;
-  gap: 3px;
+  gap: 2px;
 }
 
 .schedule-status strong {
-  color: #3f6348;
-  font-size: 11px;
+  color: #333;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .schedule-status > div span {
-  color: #7b8e7e;
-  font-size: 10px;
+  color: #777;
+  font-size: 12px;
 }
 
 .schedule-revision {
   margin-left: auto;
-  color: #7b8e7e;
-  font-size: 10px;
+  color: #777;
+  font-size: 12px;
   white-space: nowrap;
 }
+
+/* -------------------------------------------------- */
+/* CALENDAR */
+/* -------------------------------------------------- */
 
 .schedule-calendar-scroll {
   width: 100%;
@@ -915,9 +882,9 @@ select:focus-visible {
 
 .schedule-calendar {
   display: grid;
-  grid-template-columns: 48px repeat(7, minmax(105px, 1fr));
+  grid-template-columns: 50px repeat(7, minmax(105px, 1fr));
   min-width: 900px;
-  gap: 5px;
+  gap: 4px;
 }
 
 .schedule-time-axis,
@@ -931,19 +898,19 @@ select:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  border-bottom: 1px solid #e9eee8;
+  gap: 4px;
+  border-bottom: 1px solid #e5e5e5;
 }
 
 .schedule-day-heading strong {
-  color: #42584a;
-  font-size: 11px;
-  font-weight: 700;
+  color: #333;
+  font-size: 12px;
+  font-weight: 650;
 }
 
 .schedule-day-heading span {
-  color: #87948b;
-  font-size: 10px;
+  color: #777;
+  font-size: 11px;
 }
 
 .schedule-time-labels {
@@ -955,20 +922,20 @@ select:focus-visible {
   position: absolute;
   right: 7px;
   transform: translateY(-50%);
-  color: #89968d;
-  font-size: 9px;
+  color: #777;
+  font-size: 10px;
   white-space: nowrap;
 }
 
 .schedule-day-column {
   overflow: hidden;
-  border: 1px solid #e8ece6;
-  border-radius: 10px;
+  border: 1px solid #e3e3e3;
+  border-radius: 6px;
   background: #fff;
 }
 
 .schedule-day-column .schedule-day-heading {
-  background: #f8faf7;
+  background: #fafafa;
 }
 
 .schedule-day-timeline {
@@ -978,10 +945,14 @@ select:focus-visible {
     to bottom,
     transparent 0,
     transparent 47px,
-    #edf0ec 47px,
-    #edf0ec 48px
+    #eeeeee 47px,
+    #eeeeee 48px
   );
 }
+
+/* -------------------------------------------------- */
+/* CALENDAR AVAILABILITY */
+/* -------------------------------------------------- */
 
 .schedule-availability-block {
   position: absolute;
@@ -993,13 +964,17 @@ select:focus-visible {
   padding: 5px;
   overflow: hidden;
   box-sizing: border-box;
-  border-left: 3px solid #22a65a;
-  border-radius: 7px;
-  background: rgba(34, 197, 94, 0.25);
-  color: #247342;
+  border-left: 3px solid #70a684;
+  border-radius: 4px;
+  background: rgb(112 166 132 / 16%);
+  color: #426b50;
   font-size: 10px;
   pointer-events: none;
 }
+
+/* -------------------------------------------------- */
+/* STUDY BLOCKS */
+/* -------------------------------------------------- */
 
 .schedule-study-block {
   position: absolute;
@@ -1009,22 +984,23 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
+  gap: 4px;
   overflow: hidden;
   padding: 7px 6px;
   border: 0;
-  border-left: 3px solid rgb(74 105 81 / 35%);
-  border-radius: 7px;
-  color: #405348;
+  border-left: 3px solid rgb(49 92 77 / 35%);
+  border-radius: 4px;
+  color: #333;
   text-align: left;
   cursor: pointer;
-  transition: filter 150ms ease, transform 150ms ease;
+  transition:
+    filter 120ms ease,
+    transform 120ms ease;
 }
 
 .schedule-study-block:hover {
   z-index: 2;
   filter: brightness(0.97);
-  transform: translateY(-1px);
 }
 
 .schedule-study-block:focus-visible {
@@ -1035,31 +1011,35 @@ select:focus-visible {
 .schedule-study-block strong {
   width: 100%;
   overflow: hidden;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 650;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .schedule-study-block span {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.3;
 }
 
 .schedule-no-sessions {
   position: absolute;
   top: 12px;
-  left: 0;
   right: 0;
-  color: #a1aaa2;
-  font-size: 9px;
+  left: 0;
+  color: #999;
+  font-size: 10px;
   text-align: center;
 }
 
+/* -------------------------------------------------- */
+/* LEGEND */
+/* -------------------------------------------------- */
+
 .schedule-legend {
-  margin-top: 21px;
-  padding-top: 17px;
-  border-top: 1px solid #edf0ec;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e6e6e6;
 }
 
 .schedule-legend-heading {
@@ -1072,14 +1052,14 @@ select:focus-visible {
 
 .schedule-legend-heading h3 {
   margin: 0;
-  color: #3a4b41;
-  font-size: 12px;
-  font-weight: 670;
+  color: #333;
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .schedule-legend-heading > span {
-  color: #929e95;
-  font-size: 10px;
+  color: #777;
+  font-size: 12px;
 }
 
 .schedule-legend-items {
@@ -1100,70 +1080,74 @@ select:focus-visible {
   height: 11px;
   flex: 0 0 auto;
   margin-top: 3px;
-  border: 1px solid rgb(65 85 70 / 12%);
-  border-radius: 4px;
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 3px;
 }
 
 .schedule-legend-item > span:last-child {
   display: grid;
   min-width: 0;
-  gap: 4px;
+  gap: 3px;
 }
 
 .schedule-legend-item strong {
-  color: #52635a;
-  font-size: 10px;
+  color: #444;
+  font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .schedule-legend-item small {
-  color: #929e95;
-  font-size: 9px;
+  color: #777;
+  font-size: 11px;
 }
+
+/* -------------------------------------------------- */
+/* EMPTY / LOADING STATE */
+/* -------------------------------------------------- */
 
 .schedule-state {
   display: flex;
-  min-height: 260px;
+  min-height: 240px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 30px 20px;
-  border: 1px dashed #e1e9e0;
-  border-radius: 13px;
-  background: #fafbf9;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  background: #fff;
   text-align: center;
 }
 
 .schedule-state h3 {
   margin: 14px 0 6px;
-  color: #3c5143;
+  color: #333;
   font-size: 15px;
-  font-weight: 670;
+  font-weight: 650;
 }
 
 .schedule-state > p {
-  max-width: 360px;
+  max-width: 380px;
   margin: 0;
-  color: #87948b;
-  font-size: 11px;
-  line-height: 1.6;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .schedule-state-icon {
   display: grid;
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   place-items: center;
-  border-radius: 14px;
-  background: #edf4ed;
-  color: #6c896f;
+  border-radius: 6px;
+  background: #f2f2f2;
+  color: #666;
 }
 
 .schedule-spinner {
-  width: 34px;
-  height: 34px;
-  border: 3px solid #e2ebe1;
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e2e2e2;
   border-top-color: var(--forest);
   border-radius: 50%;
   animation: schedule-spin 850ms linear infinite;
@@ -1175,57 +1159,64 @@ select:focus-visible {
   }
 }
 
+/* -------------------------------------------------- */
+/* WARNINGS / ERRORS */
+/* -------------------------------------------------- */
+
 .schedule-message {
   display: flex;
-  gap: 13px;
-  padding: 20px;
-  border: 1px solid;
-  border-radius: 12px;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  background: #fff;
 }
 
 .schedule-warning {
-  border-color: #eee2cc;
-  background: #fcf8ef;
-  color: #806a43;
+  border-color: #d8c9a6;
+  background: #fffdf8;
+  color: #5f5235;
 }
 
 .schedule-error {
-  border-color: #f0dcd8;
-  background: #fcf5f3;
-  color: #925d55;
+  border-color: #ddb9b4;
+  background: #fffafa;
+  color: #8a3e36;
 }
 
 .schedule-message-icon {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 65%);
+  border-radius: 5px;
+  background: #f3f3f3;
 }
 
 .schedule-message h3 {
-  margin: 1px 0 7px;
-  color: #4e5549;
-  font-size: 13px;
-  font-weight: 680;
+  margin: 1px 0 6px;
+  color: #333;
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .schedule-message p {
   margin: 0;
-  color: #7d8175;
-  font-size: 11px;
-  line-height: 1.6;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .schedule-message .schedule-suggestion {
-  margin-top: 9px;
-  color: #929187;
-  font-size: 10px;
+  margin-top: 8px;
+  color: #777;
+  font-size: 12px;
 }
 
-/* popup */
+/* -------------------------------------------------- */
+/* MODAL */
+/* -------------------------------------------------- */
 
 .schedule-modal-backdrop {
   position: fixed;
@@ -1234,7 +1225,7 @@ select:focus-visible {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgb(26 42 32 / 38%);
+  background: rgb(0 0 0 / 35%);
 }
 
 .schedule-modal {
@@ -1242,45 +1233,50 @@ select:focus-visible {
   width: min(420px, 100%);
   max-height: 85vh;
   overflow-y: auto;
-  padding: 27px;
-  border: 1px solid #e8ece6;
-  border-radius: 18px;
-  background: white;
-  box-shadow: 0 16px 55px rgb(26 42 32 / 18%);
+  padding: 24px;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
 .schedule-modal-close {
   position: absolute;
-  top: 17px;
-  right: 17px;
+  top: 15px;
+  right: 15px;
   display: grid;
   width: 32px;
   height: 32px;
   place-items: center;
   border: 0;
-  border-radius: 9px;
-  background: #f1f5f0;
-  color: #64746a;
+  border-radius: 5px;
+  background: #f2f2f2;
+  color: #555;
   cursor: pointer;
+}
+
+.schedule-modal-close:hover {
+  background: #e8e8e8;
 }
 
 .schedule-modal-color {
   display: block;
   width: 30px;
-  height: 7px;
-  margin-bottom: 20px;
-  border-radius: 5px;
+  height: 6px;
+  margin-bottom: 18px;
+  border-radius: 3px;
 }
 
 .schedule-modal .eyebrow {
-  margin-bottom: 8px;
+  display: none;
 }
 
 .schedule-modal h3 {
   max-width: 320px;
-  margin: 0 0 22px;
-  color: #304638;
+  margin: 0 0 20px;
+  color: #222;
   font-size: 19px;
+  font-weight: 650;
   line-height: 1.35;
 }
 
@@ -1295,23 +1291,113 @@ select:focus-visible {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 0;
-  border-top: 1px solid #edf0ec;
+  border-top: 1px solid #e8e8e8;
 }
 
 .schedule-modal-details span {
-  color: #87948b;
-  font-size: 11px;
+  color: #777;
+  font-size: 12px;
 }
 
 .schedule-modal-details strong {
-  color: #52635a;
-  font-size: 11px;
+  color: #333;
+  font-size: 12px;
+  font-weight: 600;
   text-align: right;
 }
 
+/* -------------------------------------------------- */
+/* TABLET */
+/* -------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .planner-header {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .planner-main {
+    padding: 34px 28px 24px;
+  }
+
+  .planner-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-card {
+    position: static;
+  }
+}
+
+/* -------------------------------------------------- */
+/* MOBILE */
+/* -------------------------------------------------- */
+
 @media (max-width: 620px) {
+  .planner-header {
+    min-height: 62px;
+    padding: 12px 16px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .brand-name {
+    font-size: 17px;
+  }
+
+  .local-preview {
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .planner-main {
+    padding: 26px 16px 20px;
+  }
+
+  .planner-hero {
+    margin-bottom: 22px;
+  }
+
+  .planner-hero h1 {
+    font-size: 28px;
+    letter-spacing: -0.4px;
+  }
+
+  .planner-intro {
+    max-width: 420px;
+    font-size: 13px;
+  }
+
+  .planner-card {
+    padding: 18px 16px;
+  }
+
+  .planner-form-section {
+    gap: 12px;
+    padding: 17px 0;
+  }
+
+  .task-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-submit-row {
+    align-items: flex-end;
+  }
+
+  .planner-submit-section {
+    justify-items: stretch;
+  }
+
+  .planner-submit-button {
+    width: 100%;
+  }
+
   .schedule-output-card {
-    margin-top: 17px;
+    margin-top: 18px;
   }
 
   .schedule-preview-controls {
@@ -1332,15 +1418,68 @@ select:focus-visible {
   }
 
   .schedule-revision {
-    margin-left: 35px;
+    width: 100%;
+    margin-left: 0;
   }
 
   .schedule-modal {
-    padding: 23px 19px;
+    padding: 22px 18px;
+  }
+
+  .planner-footer {
+    flex-direction: column;
+    padding-top: 22px;
   }
 }
 
+/* -------------------------------------------------- */
+/* SMALL MOBILE */
+/* -------------------------------------------------- */
+
 @media (max-width: 390px) {
+  .local-preview {
+    font-size: 9px;
+  }
+
+  .planner-button {
+    gap: 5px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .planner-form-row {
+    gap: 8px;
+  }
+
+  .time-row {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr);
+  }
+
+  .availability-date-row {
+    grid-template-columns: 1fr;
+  }
+
+  .time-row .planner-button {
+    grid-column: 1 / -1;
+  }
+
+  .preview-item {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+
+  .preview-item-detail {
+    font-size: 11px;
+  }
+
+  .remove-item {
+    grid-column: 2 / -1;
+    justify-self: end;
+    padding-top: 0;
+  }
+
   .schedule-legend-items {
     grid-template-columns: 1fr;
   }
