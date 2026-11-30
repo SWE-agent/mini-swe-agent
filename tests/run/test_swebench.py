@@ -1,5 +1,7 @@
+import errno
 import json
 import re
+import signal
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -310,6 +312,32 @@ def test_remove_from_preds_file_existing(tmp_path):
     result = json.loads(output_path.read_text())
     expected = {"instance2": {"model_name_or_path": "model2", "instance_id": "instance2", "model_patch": "result2"}}
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("operation", "args"),
+    [(update_preds_file, ("new", "model", "patch")), (remove_from_preds_file, ("retry",))],
+)
+def test_failed_write_preserves_predictions(tmp_path, operation, args):
+    resource = pytest.importorskip("resource")
+    path = tmp_path / "preds.json"
+    update_preds_file(path, "keep", "model", "x" * 4096)
+    update_preds_file(path, "retry", "model", "patch")
+    previous = path.read_bytes()
+
+    limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+    handler = signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+    try:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (256, limits[1]))
+        with pytest.raises(OSError) as exc:
+            operation(path, *args)
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+        signal.signal(signal.SIGXFSZ, handler)
+
+    assert exc.value.errno == errno.EFBIG
+    assert path.read_bytes() == previous
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def test_remove_from_preds_file_nonexistent_instance(tmp_path):
