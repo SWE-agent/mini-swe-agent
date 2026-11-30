@@ -511,13 +511,7 @@ select:focus-visible {
   border-radius: 6px;
   background: #fafafa;
   color: #333;
-  font-family:
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Monaco,
-    Consolas,
-    monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -654,11 +648,11 @@ select:focus-visible {
 
 .preview-item {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 10px 0;
+  gap: 16px;
+  min-height: 56px;
+  padding: 12px 0;
   border-bottom: 1px solid #eeeeee;
 }
 
@@ -666,47 +660,25 @@ select:focus-visible {
   border-bottom: 0;
 }
 
-/*
-  Keep these in case the JSX still renders them,
-  but make them visually quiet.
-*/
-.preview-item-mark,
-.availability-day {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border-radius: 4px;
-  background: #f1f1f1;
-  color: #666;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.availability-day {
-  background: #f3f3f3;
-  color: #666;
-}
-
 .preview-item-title {
   display: grid;
   min-width: 0;
-  gap: 3px;
-  overflow: hidden;
+  gap: 4px;
   color: #333;
-  font-size: 14px;
-  text-overflow: ellipsis;
 }
 
 .preview-item-title strong {
+  min-width: 0;
   overflow: hidden;
   color: #333;
   font-size: 14px;
   font-weight: 600;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .preview-item-title small {
+  min-width: 0;
   color: #777;
   font-size: 12px;
   line-height: 1.4;
@@ -719,12 +691,13 @@ select:focus-visible {
 }
 
 .remove-item {
-  padding: 5px 0 5px 5px;
+  padding: 5px;
   border: 0;
   background: transparent;
   color: #777;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .remove-item:hover {
@@ -1461,23 +1434,18 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  .availability-item .preview-item-title strong {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
   .time-row .planner-button {
     grid-column: 1 / -1;
   }
 
-  .preview-item {
-    grid-template-columns: 22px minmax(0, 1fr) auto;
-    gap: 7px;
-  }
-
   .preview-item-detail {
     font-size: 11px;
-  }
-
-  .remove-item {
-    grid-column: 2 / -1;
-    justify-self: end;
-    padding-top: 0;
   }
 
   .schedule-legend-items {
