@@ -102,11 +102,12 @@ class PortkeyModel:
         return set_cache_control(prepared, mode=self.config.set_cache_control)
 
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
-        for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
-            with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **kwargs)
-        cost_output = self._calculate_cost(response)
-        GLOBAL_MODEL_STATS.add(cost_output["cost"])
+        with GLOBAL_MODEL_STATS.track_call() as record_cost:
+            for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
+                with attempt:
+                    response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+            cost_output = self._calculate_cost(response)
+            record_cost(cost_output["cost"])
         try:
             actions = self._parse_actions(response)
         except FormatError as e:
