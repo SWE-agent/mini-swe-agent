@@ -160,6 +160,19 @@ def process_instance(
         extra_info = {"traceback": traceback.format_exc(), "exception_str": str(e)}
     finally:
         if agent is not None:
+            if exit_status != "Submitted" and config.get("run", {}).get("salvage_on_failure", False):
+                try:
+                    output = agent.env.execute(
+                        {"command": "git --no-pager diff --no-ext-diff --no-textconv --no-color --binary HEAD --"}
+                    )
+                    if output["returncode"] != 0:
+                        raise RuntimeError(f"git diff failed: {output}")
+                    result = output["output"]
+                    extra_info["submission_source"] = "working_tree"
+                    logger.warning(f"Salvaged working tree patch for {instance_id}; exit status remains {exit_status}")
+                except Exception as e:
+                    logger.error(f"Failed to salvage patch for {instance_id}: {e}", exc_info=True)
+                    extra_info["submission_extraction_error"] = f"{type(e).__name__}: {e}"
             traj_path = instance_dir / f"{instance_id}.traj.json"
             agent.save(
                 traj_path,
