@@ -150,6 +150,25 @@ However, you should still check for `KeyboardInterrupt` in `preds.json` in case 
 
 The completed instances are inferred from `preds.json`. Remove the corresponding items from the file.
 
+> Can I preserve edits when a batch run ends without submitting?
+
+By default, limits and errors produce an empty submission. To opt in to recovering a patch before the
+environment is removed, add `-c swebench.yaml -c run.salvage_on_failure=true` to the batch command.
+This only affects runs whose exit status is not `Submitted`; even an intentionally empty submission is kept.
+
+Recovery runs `git diff --binary HEAD` with external diff helpers, text conversion, color, and paging disabled.
+It includes staged and unstaged tracked changes, does not stage files, and excludes untracked files.
+The recovered patch is written to `preds.json` and the trajectory's `info.submission`, while the original
+exit status and exit message remain unchanged. A warning and `info.submission_source: working_tree` identify
+recovery; extraction failures are logged and recorded as `info.submission_extraction_error` without replacing
+the original result or exit status. Recovery cannot help if the environment is already unavailable.
+
+!!! warning "Evaluation semantics"
+
+    Recovered patches are not curated by the agent and may include test or reproduction changes.
+    This option changes which patches are evaluated, so results are not directly comparable to default runs.
+    A recovered patch does not mean the agent submitted successfully.
+
 > How can I run on a different dataset?
 
 As long as it follows the SWE-bench format, you can use `--subset /path/to/your/dataset` to run on a custom dataset.
