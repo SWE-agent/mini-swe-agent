@@ -147,6 +147,26 @@ model:
 
 ## Concrete examples
 
+### AtomCode as the local agent endpoint
+
+[AtomCode](https://github.com/atomgit-artifacts/atomcode) is a Rust terminal coding agent whose daemon serves OpenAI-compatible Chat Completions on `127.0.0.1:8080`. Point mini at it the same way as any litellm OpenAI-compatible upstream:
+
+```yaml
+model:
+  model_name: "openai/smart-speed"
+  model_kwargs:
+    api_base: "http://127.0.0.1:8080/v1"
+    api_key: "unused"
+    drop_params: true
+  cost_tracking: "ignore_errors"
+  ...
+```
+
+Two settings specific to this setup:
+
+- `drop_params: true` — AtomCode is not in litellm's model registry, so parameters litellm infers from the model name can be rejected by the endpoint; dropping them avoids that.
+- `cost_tracking: "ignore_errors"` — same reason: the model has no pricing entry, so the default cost tracker would error on every turn.
+
 ### Generating SWE-bench trajectories with vLLM
 
 This example shows how to generate SWE-bench trajectories using [vLLM](https://docs.vllm.ai/en/latest/) as the local inference engine.
