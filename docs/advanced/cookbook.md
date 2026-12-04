@@ -286,6 +286,36 @@ An agent that validates actions before execution (also an example of how to use 
     )
     ```
 
+### Timing model queries and actions separately
+
+If a run is slow, it helps to know whether the agent is waiting for the model or running actions.
+This subclass records both durations on each assistant message in the [trajectory](../usage/output_files.md).
+
+```python
+from time import perf_counter
+
+from minisweagent.agents.default import DefaultAgent
+
+
+class TimedAgent(DefaultAgent):
+    def step(self) -> list[dict]:
+        start = perf_counter()
+        message = self.query()
+        queried = perf_counter()
+        extra = message.setdefault("extra", {})
+        extra["query_seconds"] = queried - start
+        try:
+            return self.execute_actions(message)
+        finally:
+            extra["actions_seconds"] = perf_counter() - queried
+```
+
+Use `TimedAgent` in place of `DefaultAgent` in your run script and set `output_path` to save the trajectory.
+For example, a message with `query_seconds=0.8` and `actions_seconds=12.4` suggests looking at the commands first.
+The action time covers all actions in that step and observation formatting.
+The `finally` block records it even when the environment raises `Submitted` to end the run.
+A query that raises before returning a message has no timing entry.
+
 ### Running mini-swe-agent on Ray
 
 [This blog post](https://www.anyscale.com/blog/massively-parallel-agentic-simulations-with-ray)
