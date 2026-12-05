@@ -14,9 +14,7 @@ from study_planner.schemas import (
 class PlanRequest(BaseModel):
     tasks: list[Task]
     availability: list[AvailabilityBlock]
-    preferences: SchedulingPreferences = Field(
-        default_factory=SchedulingPreferences
-    )
+    preferences: SchedulingPreferences = Field(default_factory=SchedulingPreferences)
 
 
 class PlanSuccessResponse(BaseModel):

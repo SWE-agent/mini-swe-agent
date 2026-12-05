@@ -3,13 +3,11 @@ import json
 import pytest
 
 from study_planner.input import load_planner_input
-
 from study_planner.loop import (
     run_planner,
     run_planner_with_metadata,
     run_planning_loop,
 )
-
 from study_planner.schemas import SchedulingPreferences
 
 VALID_SCHEDULE = json.dumps(
@@ -172,10 +170,9 @@ def test_structured_loop_detects_infeasible_workload():
 
     assert not called
 
+
 def test_structured_loop_passes_preferences_to_prompt():
-    tasks, availability = load_planner_input(
-        "eval_cases/simple_week.json"
-    )
+    tasks, availability = load_planner_input("eval_cases/simple_week.json")
 
     prompts = []
 
@@ -201,10 +198,9 @@ def test_structured_loop_passes_preferences_to_prompt():
     assert '"min_break_minutes": 15' in prompts[0]
     assert '"spread_across_days": true' in prompts[0]
 
+
 def test_structured_loop_preserves_event_tracking():
-    tasks, availability = load_planner_input(
-        "eval_cases/simple_week.json"
-    )
+    tasks, availability = load_planner_input("eval_cases/simple_week.json")
 
     events = []
 
@@ -237,10 +233,9 @@ def test_structured_loop_preserves_event_tracking():
 
     assert "validator_failure" in events
 
+
 def test_planner_metadata_for_first_attempt_success():
-    tasks, availability = load_planner_input(
-        "eval_cases/simple_week.json"
-    )
+    tasks, availability = load_planner_input("eval_cases/simple_week.json")
 
     def generate(prompt):
         return VALID_SCHEDULE
@@ -256,10 +251,9 @@ def test_planner_metadata_for_first_attempt_success():
     assert result.metadata.validator_failures == 0
     assert result.metadata.format_failures == 0
 
+
 def test_planner_metadata_tracks_validator_revision():
-    tasks, availability = load_planner_input(
-        "eval_cases/simple_week.json"
-    )
+    tasks, availability = load_planner_input("eval_cases/simple_week.json")
 
     invalid_schedule = json.dumps(
         {
@@ -292,10 +286,9 @@ def test_planner_metadata_tracks_validator_revision():
     assert result.metadata.validator_failures >= 1
     assert result.metadata.format_failures == 0
 
+
 def test_planner_metadata_tracks_format_failure():
-    tasks, availability = load_planner_input(
-        "eval_cases/simple_week.json"
-    )
+    tasks, availability = load_planner_input("eval_cases/simple_week.json")
 
     responses = [
         "not valid json",

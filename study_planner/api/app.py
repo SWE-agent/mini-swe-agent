@@ -39,17 +39,17 @@ def create_plan(
     request: PlanRequest,
 ):
     try:
-      result = run_planner_with_metadata(
-          request.tasks,
-          request.availability,
-          generate_schedule,
-          preferences=request.preferences,
-      )
+        result = run_planner_with_metadata(
+            request.tasks,
+            request.availability,
+            generate_schedule,
+            preferences=request.preferences,
+        )
 
-      return PlanSuccessResponse(
-          schedule=result.schedule,
-          metadata=result.metadata,
-      )
+        return PlanSuccessResponse(
+            schedule=result.schedule,
+            metadata=result.metadata,
+        )
 
     except ValueError as exc:
         message = str(exc)

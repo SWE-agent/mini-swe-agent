@@ -5,7 +5,10 @@ import pytest
 from study_planner.eval import score_schedule
 from study_planner.schemas import Schedule, SchedulingPreferences, StudyBlock, Task
 
-TASKS = [Task(id=i, name=i, deadline=datetime(2026, 10, 30), estimated_minutes=60, priority=p) for i, p in [("hi", 3), ("lo", 1)]]
+TASKS = [
+    Task(id=i, name=i, deadline=datetime(2026, 10, 30), estimated_minutes=60, priority=p)
+    for i, p in [("hi", 3), ("lo", 1)]
+]
 PREFS = SchedulingPreferences(study_period="evening", session_minutes=60, min_break_minutes=15, spread_across_days=True)
 
 

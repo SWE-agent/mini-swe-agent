@@ -75,10 +75,10 @@ def test_plan_endpoint_returns_schedule(
     assert body["schedule"]["blocks"][0]["task_id"] == "cs_midterm"
 
     assert body["metadata"] == {
-      "attempts": 1,
-      "revisions": 0,
-      "validator_failures": 0,
-      "format_failures": 0,
+        "attempts": 1,
+        "revisions": 0,
+        "validator_failures": 0,
+        "format_failures": 0,
     }
 
 
@@ -149,6 +149,7 @@ def test_plan_endpoint_rejects_invalid_task():
 
     assert response.status_code == 422
 
+
 def test_plan_endpoint_accepts_preferences(
     monkeypatch,
 ):
@@ -184,6 +185,7 @@ def test_plan_endpoint_accepts_preferences(
     assert '"study_period": "evening"' in prompts[0]
     assert '"session_minutes": 60' in prompts[0]
 
+
 def test_plan_endpoint_uses_default_preferences(
     monkeypatch,
 ):
@@ -206,6 +208,7 @@ def test_plan_endpoint_uses_default_preferences(
 
     assert response.status_code == 200
     assert '"study_period": "any"' in prompts[0]
+
 
 def test_plan_endpoint_reports_revision_metadata(
     monkeypatch,

@@ -105,9 +105,7 @@ def run_planner_with_metadata(
     if not workload_result.valid:
         feedback = format_validation_feedback([workload_result])
 
-        raise ValueError(
-            f"Study plan is infeasible:\n{feedback}"
-        )
+        raise ValueError(f"Study plan is infeasible:\n{feedback}")
 
     initial_prompt = build_agent_prompt_from_data(
         tasks,
@@ -166,9 +164,7 @@ def run_planner_with_metadata(
                 metadata=metadata,
             )
 
-        feedback = format_validation_feedback(
-            validation_results
-        )
+        feedback = format_validation_feedback(validation_results)
 
         prompt = (
             f"{initial_prompt}\n\n"
@@ -184,7 +180,4 @@ def run_planner_with_metadata(
         metadata.attempts - 1,
     )
 
-    raise RuntimeError(
-        "Unable to produce a valid schedule within "
-        f"{max_iterations} iterations"
-    )
+    raise RuntimeError(f"Unable to produce a valid schedule within {max_iterations} iterations")
