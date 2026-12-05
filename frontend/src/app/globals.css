@@ -1,0 +1,1477 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest: #315c4d;
+  --color-moss: #557a62;
+  --color-canvas: #f7f7f7;
+  --color-ink: #222222;
+  --color-muted: #666666;
+  --font-sans: Arial, Helvetica, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+
+  --canvas: #f7f7f7;
+  --surface: #ffffff;
+  --ink: #222222;
+  --muted: #666666;
+  --line: #dddddd;
+  --forest: #315c4d;
+  --danger: #b42318;
+  --mint: #eef4f1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: Verdana, Arial, sans-serif;
+  font-size: 14px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #7ba18f;
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------- */
+/* APP */
+/* -------------------------------------------------- */
+
+.planner-app {
+  min-height: 100vh;
+}
+
+.planner-header,
+.planner-main {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+}
+
+.planner-header {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 42px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+/* -------------------------------------------------- */
+/* BRAND */
+/* -------------------------------------------------- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--forest);
+  color: #fff;
+}
+
+.brand-name {
+  color: #222;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+}
+
+.brand-name span {
+  color: #777;
+  font-weight: 500;
+}
+
+.local-preview,
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #777;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.local-preview > span,
+.live-indicator > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6b927e;
+}
+
+/* -------------------------------------------------- */
+/* MAIN */
+/* -------------------------------------------------- */
+
+.planner-main {
+  padding: 36px 42px 28px;
+}
+
+.planner-hero {
+  margin-bottom: 28px;
+}
+
+/*
+  Keep this class harmless in case any eyebrow elements
+  still exist temporarily in the JSX.
+*/
+.eyebrow {
+  display: none;
+}
+
+.planner-hero h1 {
+  margin: 0;
+  color: #222;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.planner-hero h1 em {
+  color: inherit;
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.planner-intro {
+  max-width: 620px;
+  margin: 8px 0 0;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* -------------------------------------------------- */
+/* MAIN LAYOUT */
+/* -------------------------------------------------- */
+
+.planner-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.planner-fieldset {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* -------------------------------------------------- */
+/* CARDS */
+/* -------------------------------------------------- */
+
+.planner-card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.planner-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.planner-card-heading h2 {
+  margin: 0;
+  color: #222;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+}
+
+/*
+  Decorative icon treatment intentionally flattened.
+*/
+.planner-card-icon {
+  display: none;
+}
+
+/*
+  Numbered step badges are intentionally hidden.
+*/
+.planner-step {
+  display: none;
+}
+
+/* -------------------------------------------------- */
+/* FORM SECTIONS */
+/* -------------------------------------------------- */
+
+.planner-form-section {
+  display: grid;
+  gap: 14px;
+  padding: 20px 0;
+  border-top: 1px solid #e9e9e9;
+}
+
+.planner-form-section:first-of-type {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.planner-form-section:last-child {
+  padding-bottom: 0;
+}
+
+.planner-section-heading {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.planner-section-heading h3 {
+  margin: 0;
+  color: #333;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.planner-section-heading p {
+  margin: 4px 0 0;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* -------------------------------------------------- */
+/* FORM FIELDS */
+/* -------------------------------------------------- */
+
+.planner-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: #444;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.planner-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.planner-input::placeholder {
+  color: #999;
+}
+
+.planner-input:hover {
+  border-color: #bdbdbd;
+}
+
+.planner-input:focus {
+  border-color: #6f9381;
+  outline: none;
+}
+
+.planner-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.task-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.task-submit-row {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.task-submit-row .planner-error {
+  margin: 0 auto 0 0;
+}
+
+.field-optional {
+  color: #888;
+  font-weight: 400;
+}
+
+/* -------------------------------------------------- */
+/* PREFERENCES */
+/* -------------------------------------------------- */
+
+.preference-toggle {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  color: #444;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.preference-toggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--forest);
+}
+
+.planner-input-wrap {
+  position: relative;
+}
+
+.planner-input-wrap .planner-input {
+  padding-right: 64px;
+}
+
+.planner-input-wrap .planner-input.with-unit-select {
+  padding-right: 96px;
+}
+
+.input-suffix {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: #777;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.input-unit-select {
+  width: 82px;
+  padding: 2px 0;
+  border: 0;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* -------------------------------------------------- */
+/* BUTTONS */
+/* -------------------------------------------------- */
+
+.planner-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--forest);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    opacity 120ms ease;
+}
+
+.planner-button:hover {
+  background: #264c40;
+}
+
+.planner-button:active {
+  background: #1f4036;
+}
+
+.planner-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.time-row {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    auto;
+}
+
+.availability-date-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* -------------------------------------------------- */
+/* ERRORS */
+/* -------------------------------------------------- */
+
+.planner-error {
+  margin: -4px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cancel-edit-button {
+  justify-self: start;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #666;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cancel-edit-button:hover {
+  color: var(--danger);
+}
+
+/* -------------------------------------------------- */
+/* GENERATE SECTION */
+/* -------------------------------------------------- */
+
+.planner-submit-section {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 20px 0 0;
+  border: 0;
+  background: transparent;
+}
+
+.planner-submit-section > .planner-error {
+  justify-self: stretch;
+  margin: 0;
+}
+
+.planner-submit-button {
+  min-width: 180px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+/* -------------------------------------------------- */
+/* SUBMITTED INPUT DEBUG */
+/* -------------------------------------------------- */
+
+.submitted-input {
+  width: 100%;
+  color: #555;
+  font-size: 12px;
+}
+
+.submitted-input p {
+  margin: 2px 0 9px;
+}
+
+.submitted-input details {
+  padding-top: 10px;
+  border-top: 1px solid #e6e6e6;
+}
+
+.submitted-input summary {
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submitted-input pre {
+  max-height: 280px;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 12px;
+  border: 1px solid #e2e2e2;
+  border-radius: 6px;
+  background: #fafafa;
+  color: #333;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------------------------- */
+/* PREVIEW */
+/* -------------------------------------------------- */
+
+.preview-card {
+  position: static;
+}
+
+.preview-heading {
+  margin-bottom: 14px;
+}
+
+/*
+  Any existing "live" indicator gets reduced to plain text.
+*/
+.live-indicator {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #777;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* -------------------------------------------------- */
+/* PLAN SUMMARY */
+/* -------------------------------------------------- */
+
+.plan-summary {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0 14px;
+  border: 0;
+  border-bottom: 1px solid #e5e5e5;
+  border-radius: 0;
+  background: transparent;
+}
+
+.plan-summary > div {
+  display: grid;
+  gap: 2px;
+}
+
+.plan-summary strong {
+  color: #333;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+}
+
+.plan-summary > div span,
+.summary-total {
+  color: #777;
+  font-size: 12px;
+}
+
+.summary-divider {
+  width: 1px;
+  height: 26px;
+  background: #dddddd;
+}
+
+.summary-total {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* -------------------------------------------------- */
+/* PREVIEW SECTIONS */
+/* -------------------------------------------------- */
+
+.preview-section {
+  padding-top: 18px;
+}
+
+.preview-section + .preview-section {
+  margin-top: 16px;
+  border-top: 1px solid #e8e8e8;
+}
+
+.preview-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.preview-section-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #333;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.preview-section-heading h3 svg {
+  color: #666;
+}
+
+.preview-section-heading > span {
+  min-width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #777;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* -------------------------------------------------- */
+/* PREVIEW LIST */
+/* -------------------------------------------------- */
+
+.preview-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.preview-item:last-child {
+  border-bottom: 0;
+}
+
+.preview-item-title {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: #333;
+}
+
+.preview-item-title strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #333;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-item-title small {
+  min-width: 0;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.preview-item-detail {
+  color: #666;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.preview-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.remove-item {
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: #777;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.remove-item:hover {
+  color: var(--danger);
+}
+
+.preview-empty {
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  color: #888;
+  font-size: 12px;
+  text-align: left;
+}
+
+.preview-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #e8e8e8;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.preview-note svg {
+  flex: 0 0 auto;
+  color: #666;
+}
+
+/* -------------------------------------------------- */
+/* FOOTER */
+/* -------------------------------------------------- */
+
+.planner-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 28px 2px 6px;
+  color: #888;
+  font-size: 11px;
+}
+
+.planner-footer span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.planner-footer svg {
+  color: #777;
+}
+
+/* -------------------------------------------------- */
+/* SCHEDULE OUTPUT */
+/* -------------------------------------------------- */
+
+.schedule-output-card {
+  margin-top: 24px;
+}
+
+.schedule-output-heading {
+  align-items: flex-start;
+}
+
+.schedule-description {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* -------------------------------------------------- */
+/* OPTIONAL PREVIEW CONTROLS */
+/* -------------------------------------------------- */
+
+.schedule-preview-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #e8e8e8;
+  border-radius: 0;
+  background: transparent;
+}
+
+.schedule-preview-controls label {
+  color: #444;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.schedule-state-select {
+  width: auto;
+  min-width: 190px;
+  min-height: 36px;
+  background: #fff;
+}
+
+/* -------------------------------------------------- */
+/* SCHEDULE STATUS */
+/* -------------------------------------------------- */
+
+.schedule-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+}
+
+.schedule-status-icon {
+  display: none;
+}
+
+.schedule-status > div {
+  display: grid;
+  gap: 2px;
+}
+
+.schedule-status strong {
+  color: #333;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.schedule-status > div span {
+  color: #777;
+  font-size: 12px;
+}
+
+.schedule-revision {
+  margin-left: auto;
+  color: #777;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------- */
+/* CALENDAR */
+/* -------------------------------------------------- */
+
+.schedule-calendar-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 10px;
+}
+
+.schedule-calendar {
+  display: grid;
+  grid-template-columns: 50px repeat(7, minmax(105px, 1fr));
+  min-width: 900px;
+  gap: 4px;
+}
+
+.schedule-time-axis,
+.schedule-day-column {
+  min-width: 0;
+}
+
+.schedule-day-heading {
+  display: flex;
+  height: 58px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.schedule-day-heading strong {
+  color: #333;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.schedule-day-heading span {
+  color: #777;
+  font-size: 11px;
+}
+
+.schedule-time-labels {
+  position: relative;
+  height: 1152px;
+}
+
+.schedule-time-labels span {
+  position: absolute;
+  right: 7px;
+  transform: translateY(-50%);
+  color: #777;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.schedule-day-column {
+  overflow: hidden;
+  border: 1px solid #e3e3e3;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.schedule-day-column .schedule-day-heading {
+  background: #fafafa;
+}
+
+.schedule-day-timeline {
+  position: relative;
+  height: 1152px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 47px,
+    #eeeeee 47px,
+    #eeeeee 48px
+  );
+}
+
+/* -------------------------------------------------- */
+/* CALENDAR AVAILABILITY */
+/* -------------------------------------------------- */
+
+.schedule-availability-block {
+  position: absolute;
+  z-index: 0;
+  left: 3px;
+  right: 3px;
+  display: flex;
+  align-items: flex-start;
+  padding: 5px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-left: 3px solid #70a684;
+  border-radius: 4px;
+  background: rgb(112 166 132 / 16%);
+  color: #426b50;
+  font-size: 10px;
+  pointer-events: none;
+}
+
+/* -------------------------------------------------- */
+/* STUDY BLOCKS */
+/* -------------------------------------------------- */
+
+.schedule-study-block {
+  position: absolute;
+  z-index: 1;
+  left: 3px;
+  right: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  overflow: hidden;
+  padding: 7px 6px;
+  border: 0;
+  border-left: 3px solid rgb(49 92 77 / 35%);
+  border-radius: 4px;
+  color: #333;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    filter 120ms ease,
+    transform 120ms ease;
+}
+
+.schedule-study-block:hover {
+  z-index: 2;
+  filter: brightness(0.97);
+}
+
+.schedule-study-block:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+
+.schedule-study-block strong {
+  width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.schedule-study-block span {
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.schedule-no-sessions {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  left: 0;
+  color: #999;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* -------------------------------------------------- */
+/* LEGEND */
+/* -------------------------------------------------- */
+
+.schedule-legend {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e6e6e6;
+}
+
+.schedule-legend-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.schedule-legend-heading h3 {
+  margin: 0;
+  color: #333;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.schedule-legend-heading > span {
+  color: #777;
+  font-size: 12px;
+}
+
+.schedule-legend-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.schedule-legend-item {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.schedule-legend-color {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  margin-top: 3px;
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 3px;
+}
+
+.schedule-legend-item > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.schedule-legend-item strong {
+  color: #444;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.schedule-legend-item small {
+  color: #777;
+  font-size: 11px;
+}
+
+/* -------------------------------------------------- */
+/* EMPTY / LOADING STATE */
+/* -------------------------------------------------- */
+
+.schedule-state {
+  display: flex;
+  min-height: 240px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  background: #fff;
+  text-align: center;
+}
+
+.schedule-state h3 {
+  margin: 14px 0 6px;
+  color: #333;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.schedule-state > p {
+  max-width: 380px;
+  margin: 0;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.schedule-state-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 6px;
+  background: #f2f2f2;
+  color: #666;
+}
+
+.schedule-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e2e2e2;
+  border-top-color: var(--forest);
+  border-radius: 50%;
+  animation: schedule-spin 850ms linear infinite;
+}
+
+@keyframes schedule-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* -------------------------------------------------- */
+/* WARNINGS / ERRORS */
+/* -------------------------------------------------- */
+
+.schedule-message {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.schedule-warning {
+  border-color: #d8c9a6;
+  background: #fffdf8;
+  color: #5f5235;
+}
+
+.schedule-error {
+  border-color: #ddb9b4;
+  background: #fffafa;
+  color: #8a3e36;
+}
+
+.schedule-message-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 5px;
+  background: #f3f3f3;
+}
+
+.schedule-message h3 {
+  margin: 1px 0 6px;
+  color: #333;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.schedule-message p {
+  margin: 0;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.schedule-message .schedule-suggestion {
+  margin-top: 8px;
+  color: #777;
+  font-size: 12px;
+}
+
+/* -------------------------------------------------- */
+/* MODAL */
+/* -------------------------------------------------- */
+
+.schedule-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 35%);
+}
+
+.schedule-modal {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.schedule-modal-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: #f2f2f2;
+  color: #555;
+  cursor: pointer;
+}
+
+.schedule-modal-close:hover {
+  background: #e8e8e8;
+}
+
+.schedule-modal-color {
+  display: block;
+  width: 30px;
+  height: 6px;
+  margin-bottom: 18px;
+  border-radius: 3px;
+}
+
+.schedule-modal .eyebrow {
+  display: none;
+}
+
+.schedule-modal h3 {
+  max-width: 320px;
+  margin: 0 0 20px;
+  color: #222;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.schedule-modal-details {
+  display: grid;
+  gap: 0;
+}
+
+.schedule-modal-details > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #e8e8e8;
+}
+
+.schedule-modal-details span {
+  color: #777;
+  font-size: 12px;
+}
+
+.schedule-modal-details strong {
+  color: #333;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* -------------------------------------------------- */
+/* TABLET */
+/* -------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .planner-header {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .planner-main {
+    padding: 34px 28px 24px;
+  }
+
+  .planner-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-card {
+    position: static;
+  }
+}
+
+/* -------------------------------------------------- */
+/* MOBILE */
+/* -------------------------------------------------- */
+
+@media (max-width: 620px) {
+  .planner-header {
+    min-height: 62px;
+    padding: 12px 16px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .brand-name {
+    font-size: 17px;
+  }
+
+  .local-preview {
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .planner-main {
+    padding: 26px 16px 20px;
+  }
+
+  .planner-hero {
+    margin-bottom: 22px;
+  }
+
+  .planner-hero h1 {
+    font-size: 28px;
+    letter-spacing: -0.4px;
+  }
+
+  .planner-intro {
+    max-width: 420px;
+    font-size: 13px;
+  }
+
+  .planner-card {
+    padding: 18px 16px;
+  }
+
+  .planner-form-section {
+    gap: 12px;
+    padding: 17px 0;
+  }
+
+  .task-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-submit-row {
+    align-items: flex-end;
+  }
+
+  .planner-submit-section {
+    justify-items: stretch;
+  }
+
+  .planner-submit-button {
+    width: 100%;
+  }
+
+  .schedule-output-card {
+    margin-top: 18px;
+  }
+
+  .schedule-preview-controls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .schedule-state-select {
+    width: 100%;
+  }
+
+  .schedule-legend-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .schedule-status {
+    flex-wrap: wrap;
+  }
+
+  .schedule-revision {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .schedule-modal {
+    padding: 22px 18px;
+  }
+
+  .planner-footer {
+    flex-direction: column;
+    padding-top: 22px;
+  }
+}
+
+/* -------------------------------------------------- */
+/* SMALL MOBILE */
+/* -------------------------------------------------- */
+
+@media (max-width: 390px) {
+  .local-preview {
+    font-size: 9px;
+  }
+
+  .planner-button {
+    gap: 5px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .planner-form-row {
+    gap: 8px;
+  }
+
+  .time-row {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr);
+  }
+
+  .availability-date-row {
+    grid-template-columns: 1fr;
+  }
+
+  .availability-item .preview-item-title strong {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .time-row .planner-button {
+    grid-column: 1 / -1;
+  }
+
+  .preview-item-detail {
+    font-size: 11px;
+  }
+
+  .schedule-legend-items {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-legend-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
