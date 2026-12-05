@@ -35,6 +35,12 @@ function formatDuration(minutes: number) {
     .join(" ");
 }
 
+function formatStudyTime(minutes: number, unit: "minutes" | "hours") {
+  return unit === "hours"
+    ? String(Number((minutes / 60).toFixed(4)))
+    : String(minutes);
+}
+
 function formatDate(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString(
     "en-US",
@@ -89,9 +95,13 @@ export function StudyPlanner() {
   const [taskName, setTaskName] = useState("");
   const [taskCourse, setTaskCourse] = useState("");
   const [taskDeadline, setTaskDeadline] = useState("");
-  const [taskMinutes, setTaskMinutes] = useState("60");
-  const [taskPriority, setTaskPriority] = useState("");
+  const [taskStudyTime, setTaskStudyTime] = useState("60");
+  const [taskTimeUnit, setTaskTimeUnit] = useState<"minutes" | "hours">(
+    "minutes",
+  );
+  const [taskPriority, setTaskPriority] = useState("2");
   const [taskError, setTaskError] = useState("");
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
 
   const [availabilityStartDate, setAvailabilityStartDate] =
     useState("");
@@ -139,11 +149,38 @@ export function StudyPlanner() {
     setScheduledTasks([]);
   }
 
+  function resetTaskForm() {
+    setEditingTaskId(null);
+    setTaskName("");
+    setTaskCourse("");
+    setTaskDeadline("");
+    setTaskStudyTime("60");
+    setTaskTimeUnit("minutes");
+    setTaskPriority("2");
+    setTaskError("");
+  }
+
+  function editTask(task: PlannerTask) {
+    setEditingTaskId(task.id);
+    setTaskName(task.name);
+    setTaskCourse(task.course ?? "");
+    setTaskDeadline(task.deadline.slice(0, 16));
+    setTaskStudyTime(
+      formatStudyTime(task.estimated_minutes, taskTimeUnit),
+    );
+    setTaskPriority(String(task.priority));
+    setTaskError("");
+    clearSchedule();
+  }
+
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const name = taskName.trim();
-    const minutes = Number(taskMinutes);
+    const studyTime = Number(taskStudyTime);
+    const minutes = Math.round(
+      studyTime * (taskTimeUnit === "hours" ? 60 : 1),
+    );
     const priority = Number(taskPriority);
 
     if (!name) {
@@ -156,7 +193,7 @@ export function StudyPlanner() {
       minutes < 1
     ) {
       setTaskError(
-        "Study time must be a whole number greater than zero.",
+        "Study time must equal at least one minute.",
       );
       return;
     }
@@ -183,24 +220,24 @@ export function StudyPlanner() {
       return;
     }
 
-    setTasks((current) => [
-      ...current,
-      {
-        id: crypto.randomUUID(),
-        name,
-        course: taskCourse.trim() || null,
-        deadline: `${taskDeadline}:00`,
-        estimated_minutes: minutes,
-        priority,
-      },
-    ]);
+    const task = {
+      id: editingTaskId ?? crypto.randomUUID(),
+      name,
+      course: taskCourse.trim() || null,
+      deadline: `${taskDeadline}:00`,
+      estimated_minutes: minutes,
+      priority,
+    };
 
-    setTaskName("");
-    setTaskCourse("");
-    setTaskDeadline("");
-    setTaskMinutes("60");
-    setTaskPriority("");
-    setTaskError("");
+    setTasks((current) =>
+      editingTaskId
+        ? current.map((item) =>
+            item.id === editingTaskId ? task : item,
+          )
+        : [...current, task],
+    );
+
+    resetTaskForm();
     setPlannerError("");
 
     clearSchedule();
@@ -582,11 +619,12 @@ export function StudyPlanner() {
 
                   <input
                     className="planner-input"
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setTaskCourse(
                         event.target.value,
-                      )
-                    }
+                      );
+                      setTaskError("");
+                    }}
                     placeholder="BIOL 005"
                     value={taskCourse}
                   />
@@ -616,23 +654,42 @@ export function StudyPlanner() {
 
                   <div className="planner-input-wrap">
                     <input
-                      className="planner-input"
-                      min="1"
+                      className="planner-input with-unit-select"
+                      min={taskTimeUnit === "hours" ? "0.01" : "1"}
                       onChange={(event) => {
-                        setTaskMinutes(
+                        setTaskStudyTime(
                           event.target.value,
                         );
                         setTaskError("");
                       }}
                       required
-                      step="1"
+                      step={taskTimeUnit === "hours" ? "any" : "1"}
                       type="number"
-                      value={taskMinutes}
+                      value={taskStudyTime}
                     />
 
-                    <span className="input-suffix">
-                      minutes
-                    </span>
+                    <select
+                      aria-label="Study time unit"
+                      className="input-suffix input-unit-select"
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        if (value === "minutes" || value === "hours") {
+                          const currentMinutes = Math.round(
+                            Number(taskStudyTime) *
+                              (taskTimeUnit === "hours" ? 60 : 1),
+                          );
+                          setTaskStudyTime(
+                            formatStudyTime(currentMinutes, value),
+                          );
+                          setTaskTimeUnit(value);
+                          setTaskError("");
+                        }
+                      }}
+                      value={taskTimeUnit}
+                    >
+                      <option value="minutes">minutes</option>
+                      <option value="hours">hours</option>
+                    </select>
                   </div>
                 </label>
 
@@ -641,15 +698,16 @@ export function StudyPlanner() {
 
                   <select
                     className="planner-input"
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setTaskPriority(
                         event.target.value,
-                      )
-                    }
+                      );
+                      setTaskError("");
+                    }}
                     required
                     value={taskPriority}
                   >
-                    <option disabled value="">
+                    <option value="">
                       Select priority
                     </option>
 
@@ -674,9 +732,19 @@ export function StudyPlanner() {
                   className="planner-button"
                   type="submit"
                 >
-                  Add Task
+                  {editingTaskId ? "Save Task" : "Add Task"}
                 </button>
               </div>
+
+              {editingTaskId && (
+                <button
+                  className="cancel-edit-button"
+                  onClick={resetTaskForm}
+                  type="button"
+                >
+                  Cancel editing
+                </button>
+              )}
             </form>
 
             {/* Availability */}
@@ -696,13 +764,19 @@ export function StudyPlanner() {
                   <input
                     className="planner-input"
                     onChange={(event) => {
-                      setAvailabilityStartDate(
-                        event.target.value,
-                      );
+                      const date = event.target.value;
+                      setAvailabilityStartDate(date);
+                      if (
+                        !availabilityEndDate ||
+                        availabilityEndDate < date
+                      ) {
+                        setAvailabilityEndDate(date);
+                      }
                       setAvailabilityError("");
                     }}
                     required
                     type="date"
+                    max={availabilityEndDate || undefined}
                     value={availabilityStartDate}
                   />
                 </label>
@@ -720,6 +794,7 @@ export function StudyPlanner() {
                     }}
                     required
                     type="date"
+                    min={availabilityStartDate || undefined}
                     value={availabilityEndDate}
                   />
                 </label>
@@ -1001,24 +1076,37 @@ export function StudyPlanner() {
                         )}
                       </span>
 
-                      <button
-                        aria-label={`Remove ${task.name}`}
-                        className="remove-item"
-                        onClick={() => {
-                          setTasks((current) =>
-                            current.filter(
-                              (item) =>
-                                item.id !==
-                                task.id,
-                            ),
-                          );
+                      <span className="preview-item-actions">
+                        <button
+                          aria-label={`Edit ${task.name}`}
+                          className="remove-item"
+                          onClick={() => editTask(task)}
+                          type="button"
+                        >
+                          Edit
+                        </button>
 
-                          clearSchedule();
-                        }}
-                        type="button"
-                      >
-                        Remove
-                      </button>
+                        <button
+                          aria-label={`Remove ${task.name}`}
+                          className="remove-item"
+                          onClick={() => {
+                            setTasks((current) =>
+                              current.filter(
+                                (item) => item.id !== task.id,
+                              ),
+                            );
+
+                            if (editingTaskId === task.id) {
+                              resetTaskForm();
+                            }
+
+                            clearSchedule();
+                          }}
+                          type="button"
+                        >
+                          Remove
+                        </button>
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -1071,7 +1159,10 @@ export function StudyPlanner() {
                         </span>
 
                         <button
-                          aria-label="Edit availability"
+                          aria-label={`Edit availability ${formatAvailabilityDates(
+                            window.start,
+                            window.end,
+                          )}`}
                           className="remove-item"
                           onClick={() =>
                             editAvailability(
@@ -1084,7 +1175,10 @@ export function StudyPlanner() {
                         </button>
 
                         <button
-                          aria-label="Remove availability"
+                          aria-label={`Remove availability ${formatAvailabilityDates(
+                            window.start,
+                            window.end,
+                          )}`}
                           className="remove-item"
                           onClick={() => {
                             setAvailability(

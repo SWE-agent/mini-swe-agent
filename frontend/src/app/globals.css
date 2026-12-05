@@ -368,6 +368,10 @@ select:focus-visible {
   padding-right: 64px;
 }
 
+.planner-input-wrap .planner-input.with-unit-select {
+  padding-right: 96px;
+}
+
 .input-suffix {
   position: absolute;
   top: 50%;
@@ -376,6 +380,14 @@ select:focus-visible {
   color: #777;
   font-size: 12px;
   font-weight: 400;
+}
+
+.input-unit-select {
+  width: 82px;
+  padding: 2px 0;
+  border: 0;
+  background: #fff;
+  cursor: pointer;
 }
 
 /* -------------------------------------------------- */
@@ -688,6 +700,12 @@ select:focus-visible {
   color: #666;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.preview-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .remove-item {
