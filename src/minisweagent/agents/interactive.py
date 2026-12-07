@@ -16,7 +16,7 @@ from rich.rule import Rule
 from minisweagent.agents.default import AgentConfig, DefaultAgent
 from minisweagent.agents.utils.prompt_user import _multiline_prompt, prompt_session
 from minisweagent.exceptions import LimitsExceeded, Submitted, TimeExceeded, UserInterruption
-from minisweagent.models.utils.content_string import get_content_string
+from minisweagent.models.utils.content_string import get_content_string, get_message_role
 
 console = Console(highlight=False)
 
@@ -43,7 +43,7 @@ class InteractiveAgent(DefaultAgent):
     def add_messages(self, *messages: dict) -> list[dict]:
         # Extend supermethod to print messages
         for msg in messages:
-            role, content = msg.get("role") or msg.get("type", "unknown"), get_content_string(msg)
+            role, content = get_message_role(msg), get_content_string(msg)
             if role == "assistant":
                 console.print(
                     f"\n[red][bold]mini-swe-agent[/bold] (step [bold]{self.n_calls}[/bold], [bold]${self.cost:.2f}[/bold]):[/red]\n",
