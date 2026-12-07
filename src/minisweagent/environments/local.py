@@ -56,7 +56,9 @@ class LocalEnvironment:
             )
 
     def get_template_vars(self, **kwargs) -> dict[str, Any]:
-        return recursive_merge(self.config.model_dump(), platform.uname()._asdict(), os.environ, kwargs)
+        return recursive_merge(
+            self.config.model_dump(), platform.uname()._asdict(), os.environ, self.config.env, kwargs
+        )
 
     def serialize(self) -> dict:
         return {
