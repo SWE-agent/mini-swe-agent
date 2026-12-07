@@ -95,12 +95,15 @@ def parse_toolcall_actions_response(
             error_msg += f"Unknown tool '{tool_call.get('name')}'."
         if not isinstance(args, dict) or "command" not in args:
             error_msg += "Missing 'command' argument in bash tool call."
+        tool_call_id = tool_call.get("call_id") or tool_call.get("id")
+        if not isinstance(tool_call_id, str) or not tool_call_id:
+            error_msg += "Missing or invalid tool call ID."
         if error_msg:
             error_text = Template(format_error_template, undefined=StrictUndefined).render(
                 error=error_msg.strip(), actions=[], has_tool_calls=True, **template_kwargs
             )
             raise FormatError(_format_error_message(error_text))
-        actions.append({"command": args["command"], "tool_call_id": tool_call.get("call_id") or tool_call.get("id")})
+        actions.append({"command": args["command"], "tool_call_id": tool_call_id})
     return actions
 
 
