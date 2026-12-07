@@ -153,8 +153,16 @@ class DefaultAgent:
 
     def execute_actions(self, message: dict) -> list[dict]:
         """Execute actions in message, add observation messages, return them."""
-        outputs = [self.env.execute(action) for action in message.get("extra", {}).get("actions", [])]
-        return self.add_messages(*self.model.format_observation_messages(message, outputs, self.get_template_vars()))
+        outputs = []
+        try:
+            for action in message.get("extra", {}).get("actions", []):
+                outputs.append(self.env.execute(action))
+        finally:
+            observations = (
+                self.model.format_observation_messages(message, outputs, self.get_template_vars()) if outputs else []
+            )
+            result = self.add_messages(*observations[: len(outputs)])
+        return result
 
     def serialize(self, *extra_dicts) -> dict:
         """Serialize agent state to a json-compatible nested dictionary for saving."""
