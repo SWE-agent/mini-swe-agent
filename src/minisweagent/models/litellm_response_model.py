@@ -10,6 +10,7 @@ from minisweagent.models.litellm_model import LitellmModel, LitellmModelConfig
 from minisweagent.models.utils.actions_toolcall_response import (
     BASH_TOOL_RESPONSE_API,
     finish_reason_from_responses_api,
+    format_response_message,
     format_toolcall_observation_messages,
     parse_toolcall_actions_response,
 )
@@ -83,6 +84,9 @@ class LitellmResponseModel(LitellmModel):
             format_error_template=self.config.format_error_template,
             template_kwargs={"finish_reason": finish_reason_from_responses_api(response)},
         )
+
+    def format_message(self, **kwargs) -> dict:
+        return format_response_message(multimodal_regex=self.config.multimodal_regex, **kwargs)
 
     def format_observation_messages(
         self, message: dict, outputs: list[dict], template_vars: dict | None = None
