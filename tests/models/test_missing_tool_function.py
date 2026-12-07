@@ -5,6 +5,7 @@ from openai.types.chat import ChatCompletionMessageCustomToolCall
 
 from minisweagent.exceptions import FormatError
 from minisweagent.models.openrouter_model import OpenRouterModel
+from minisweagent.models.requesty_model import RequestyModel
 from minisweagent.models.utils.actions_toolcall import parse_toolcall_actions
 
 
@@ -18,6 +19,7 @@ def test_sdk_custom_tool_call_uses_recoverable_format_error():
     assert "Unknown tool" in exc.value.messages[0]["content"]
 
 
+@pytest.mark.parametrize(("model_class",), [(OpenRouterModel,), (RequestyModel,)])  # noqa: PT006
 @pytest.mark.parametrize(
     ("malformed",),  # noqa: PT006
     [
@@ -26,8 +28,8 @@ def test_sdk_custom_tool_call_uses_recoverable_format_error():
         ({"type": "function", "function": "invalid"},),
     ],
 )
-def test_openrouter_missing_function_does_not_crash_the_parser(malformed: dict):
-    model = OpenRouterModel(model_name="test-model")
+def test_missing_function_does_not_crash_the_parser(model_class, malformed: dict):
+    model = model_class(model_name="test-model")
     valid = {
         "id": "call_valid",
         "type": "function",
