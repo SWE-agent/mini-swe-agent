@@ -4,6 +4,7 @@ You can ignore this file completely if you explicitly set your model in your run
 
 import copy
 import importlib
+import math
 import os
 import threading
 
@@ -24,6 +25,9 @@ class GlobalModelStats:
 
     def add(self, cost: float) -> None:
         """Add a model call with its cost, checking limits."""
+        if not math.isfinite(cost) or cost < 0:
+            msg = "Model call cost must be finite and non-negative."
+            raise ValueError(msg)
         with self._lock:
             self._cost += cost
             self._n_calls += 1
