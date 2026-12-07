@@ -1,13 +1,13 @@
 import random
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 from minisweagent import Model
 from minisweagent.models import get_model
 
 
 class RouletteModelConfig(BaseModel):
-    model_kwargs: list[dict]
+    model_kwargs: list[dict] = Field(min_length=1)
     """The models to choose from"""
     model_name: str = "roulette"
 
@@ -44,11 +44,18 @@ class RouletteModel:
 
 
 class InterleavingModelConfig(BaseModel):
-    model_kwargs: list[dict]
-    sequence: list[int] | None = None
+    model_kwargs: list[dict] = Field(min_length=1)
+    sequence: list[int] | None = Field(default=None, min_length=1)
     """If set to 0, 0, 1, we will return the first model 2 times, then the second model 1 time,
     then the first model again, etc."""
     model_name: str = "interleaving"
+
+    @model_validator(mode="after")
+    def validate_sequence(self) -> "InterleavingModelConfig":
+        for index in self.sequence or []:
+            if not -len(self.model_kwargs) <= index < len(self.model_kwargs):
+                raise ValueError(f"sequence index {index} is out of range for {len(self.model_kwargs)} models")
+        return self
 
 
 class InterleavingModel(RouletteModel):
