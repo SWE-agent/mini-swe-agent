@@ -3,6 +3,14 @@
 import json
 
 
+def get_message_role(message: dict) -> str:
+    return (
+        message.get("role")
+        or ("assistant" if message.get("object") == "response" else message.get("type"))
+        or "unknown"
+    )
+
+
 def _format_tool_call(args_str: str) -> str:
     """Format tool call arguments, extracting command if it's a bash call."""
     try:
