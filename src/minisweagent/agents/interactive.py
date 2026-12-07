@@ -10,6 +10,7 @@ import re
 import sys
 from typing import Literal, NoReturn
 
+from pydantic import field_validator
 from rich.console import Console
 from rich.rule import Rule
 
@@ -28,6 +29,13 @@ class InteractiveAgentConfig(AgentConfig):
     """Never confirm actions that match these regular expressions."""
     confirm_exit: bool = True
     """If the agent wants to finish, do we ask for confirmation from user?"""
+
+    @field_validator("whitelist_actions")
+    @classmethod
+    def validate_whitelist_actions(cls, patterns: list[str]) -> list[str]:
+        for pattern in patterns:
+            re.compile(pattern)
+        return patterns
 
 
 class InteractiveAgent(DefaultAgent):
