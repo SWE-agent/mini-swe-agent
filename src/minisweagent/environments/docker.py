@@ -116,7 +116,7 @@ class DockerEnvironment:
             result = subprocess.run(
                 cmd,
                 text=True,
-                timeout=timeout or self.config.timeout,
+                timeout=self.config.timeout if timeout is None else timeout,
                 encoding="utf-8",
                 errors="replace",
                 stdout=subprocess.PIPE,
