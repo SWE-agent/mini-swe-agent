@@ -177,6 +177,6 @@ class _DictToObj:
     def __init__(self, d: dict):
         self._d = d
         self.id = d.get("id")
-        self.function = _DictToObj(d.get("function", {})) if "function" in d else None
+        self.function = _DictToObj(d["function"]) if isinstance(d.get("function"), dict) else None
         self.name = d.get("name")
         self.arguments = d.get("arguments")
