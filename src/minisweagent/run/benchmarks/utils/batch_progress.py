@@ -54,6 +54,7 @@ class RunBatchProgressManager:
         self._total_instances = num_instances
 
         self._instances_by_exit_status = collections.defaultdict(list)
+        self._completed_instances: dict[str, str | None] = {}
         self._main_progress_bar = Progress(
             SpinnerColumn(spinner_name="dots2"),
             TextColumn("[progress.description]{task.description} (${task.fields[total_cost]})"),
@@ -144,12 +145,19 @@ class RunBatchProgressManager:
 
     def on_instance_end(self, instance_id: str, exit_status: str | None) -> None:
         with self._lock:
+            already_completed = instance_id in self._completed_instances
+            if already_completed:
+                previous_status = self._completed_instances[instance_id]
+                self._instances_by_exit_status[previous_status].remove(instance_id)
+                if not self._instances_by_exit_status[previous_status]:
+                    del self._instances_by_exit_status[previous_status]
+            self._completed_instances[instance_id] = exit_status
             self._instances_by_exit_status[exit_status].append(instance_id)
             try:
-                self._task_progress_bar.remove_task(self._spinner_tasks[instance_id])
+                self._task_progress_bar.remove_task(self._spinner_tasks.pop(instance_id))
             except KeyError:
                 pass
-            self._main_progress_bar.update(TaskID(0), advance=1, eta=self._get_eta_text())
+            self._main_progress_bar.update(self._main_task_id, advance=not already_completed, eta=self._get_eta_text())
         self.update_exit_status_table()
         self._update_total_costs()
         if self._yaml_report_path is not None:
