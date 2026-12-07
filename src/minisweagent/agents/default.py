@@ -9,7 +9,7 @@ import traceback
 from pathlib import Path
 
 from jinja2 import StrictUndefined, Template
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from minisweagent import Environment, Model, __version__
 from minisweagent.exceptions import FormatError, InterruptAgentFlow, LimitsExceeded, TimeExceeded
@@ -23,13 +23,13 @@ class AgentConfig(BaseModel):
     """Template for the system message (the first message)."""
     instance_template: str
     """Template for the first user message specifying the task (the second message overall)."""
-    step_limit: int = 0
+    step_limit: int = Field(default=0, ge=0)
     """Maximum number of steps the agent can take."""
-    cost_limit: float = 3.0
+    cost_limit: float = Field(default=3.0, ge=0, allow_inf_nan=False)
     """Stop agent after exceeding (!) this cost."""
-    wall_time_limit_seconds: int = 0
+    wall_time_limit_seconds: int = Field(default=0, ge=0)
     """Stop agent after this many seconds of wall-clock time. 0 means no limit."""
-    max_consecutive_format_errors: int = 3
+    max_consecutive_format_errors: int = Field(default=3, ge=0)
     """Exit after this many format errors in a row (0 = no limit)."""
     output_path: Path | None = None
     """Save the trajectory to this path."""
