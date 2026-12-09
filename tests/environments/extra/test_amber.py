@@ -2,7 +2,7 @@ import logging
 from contextlib import contextmanager
 
 import pytest
-from amber_sdk.models import ExecResult
+from amber_sdk.models import ExecResult, SandboxInfo
 
 from minisweagent.environments import get_environment
 from minisweagent.environments.extra import amber as amber_module
@@ -40,6 +40,7 @@ class FakeWorld:
         self.clients, self.sandboxes, self.execs = [], [], []
         self.next_result = ExecResult(exit_code=0, stdout=b"ok\n")
         self.heartbeat_error = self.delete_error = self.create_error = None
+        self.place_before_error = False
         self.made = []
 
     def client(self, api_key, site_url=None):
@@ -49,10 +50,22 @@ class FakeWorld:
             closed = 0
 
             def create(self, size, **fields):
-                if world.create_error:
+                if world.create_error and not world.place_before_error:
                     raise world.create_error
                 world.sandboxes.append(FakeSandbox(world, {"size": size, **fields}))
+                if world.create_error:
+                    raise world.create_error
                 return world.sandboxes[-1]
+
+            def list(self, labels=None):
+                return [
+                    SandboxInfo(id=s.id, state="deleted" if s.deleted else "running")
+                    for s in world.sandboxes
+                    if all(s.fields["labels"].get(k) == v for k, v in (labels or {}).items())
+                ]
+
+            def delete(self, box_id):
+                next(s for s in world.sandboxes if s.id == box_id).delete()
 
             def close(self):
                 self.closed += 1
@@ -80,9 +93,10 @@ def test_registered_and_creates_a_leased_sandbox_from_config(world):
         "size": "m",
         "template": "box-m",
         "network": None,
-        "labels": {"created_by": "mini-swe-agent"},
+        "labels": {"created_by": "mini-swe-agent", "create_id": world.sandboxes[0].fields["labels"]["create_id"]},
         "ttl_seconds": 120,
     }
+    assert len(world.sandboxes[0].fields["labels"]["create_id"]) == 16
     assert world.sandboxes[0].lease == ("held", 120)
     AmberEnvironment()
     AmberEnvironment(api_key="key-two", site_url="https://amber.test")
@@ -183,6 +197,14 @@ def test_a_failed_create_closes_the_client(world):
     with pytest.raises(ConnectionError, match="site unreachable"):
         AmberEnvironment()
     assert world.sandboxes == [] and world.made[0].closed == 1
+
+
+def test_a_create_that_fails_after_placement_leaves_no_sandbox(world):
+    world.create_error = ConnectionResetError("dropped after placement")
+    world.place_before_error = True
+    with pytest.raises(ConnectionResetError):
+        AmberEnvironment()
+    assert world.sandboxes[0].deleted == 1 and world.made[0].closed == 1
 
 
 def test_each_environment_reads_the_key_and_site_when_it_starts(monkeypatch, tmp_path):

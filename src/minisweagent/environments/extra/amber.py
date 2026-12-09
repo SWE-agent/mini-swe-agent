@@ -2,6 +2,7 @@ import atexit
 import logging
 import os
 import platform
+import secrets
 import subprocess
 import weakref
 from contextlib import ExitStack
@@ -66,14 +67,20 @@ class AmberEnvironment:
         api_key = self.config.api_key.get_secret_value() if self.config.api_key else None
         # Each environment reads the key and site when it starts, and closes its own client at cleanup.
         self._client = AmberClient(api_key, site_url=self.config.site_url)
+        create_id = secrets.token_hex(8)
         try:
-            self.sandbox = self._client.create(
-                self.config.size,
-                template=self.config.template,
-                network=self.config.network,
-                labels={"created_by": "mini-swe-agent"},
-                ttl_seconds=self.config.ttl_seconds,
-            )
+            try:
+                self.sandbox = self._client.create(
+                    self.config.size,
+                    template=self.config.template,
+                    network=self.config.network,
+                    labels={"created_by": "mini-swe-agent", "create_id": create_id},
+                    ttl_seconds=self.config.ttl_seconds,
+                )
+            except BaseException:
+                # The site can place a sandbox and still fail the create. Find it by its label and delete it.
+                self._delete_orphans(create_id)
+                raise
             _LIVE.add(self)
             self._lease.enter_context(self.sandbox.lease_heartbeat(self.config.ttl_seconds))
         except BaseException:
@@ -135,6 +142,14 @@ class AmberEnvironment:
                     "extra": {"exit_status": "Submitted", "submission": submission},
                 }
             )
+
+    def _delete_orphans(self, create_id: str):
+        try:
+            for info in self._client.list(labels={"create_id": create_id}):
+                if info.state not in ("deleting", "deleted"):
+                    self._client.delete(info.id)
+        except Exception as e:
+            self.logger.warning(f"Could not look for an Amber sandbox left by a failed create: {e}. Its lease ends it.")
 
     def cleanup(self):
         """Delete the sandbox and close the client.
