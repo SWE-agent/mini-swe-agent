@@ -39,25 +39,33 @@ class FakeWorld:
     def __init__(self):
         self.clients, self.sandboxes, self.execs = [], [], []
         self.next_result = ExecResult(exit_code=0, stdout=b"ok\n")
-        self.heartbeat_error = self.delete_error = None
+        self.heartbeat_error = self.delete_error = self.create_error = None
+        self.made = []
 
     def client(self, api_key, site_url=None):
         world = self
 
         class Client:
+            closed = 0
+
             def create(self, size, **fields):
+                if world.create_error:
+                    raise world.create_error
                 world.sandboxes.append(FakeSandbox(world, {"size": size, **fields}))
                 return world.sandboxes[-1]
 
+            def close(self):
+                self.closed += 1
+
         self.clients.append((api_key, site_url))
-        return Client()
+        self.made.append(Client())
+        return self.made[-1]
 
 
 @pytest.fixture
 def world(monkeypatch):
     w = FakeWorld()
     monkeypatch.setattr(amber_module, "AmberClient", w.client)
-    monkeypatch.setattr(amber_module, "_CLIENTS", {})
     yield w
     w.delete_error = None
     amber_module._cleanup_all()
@@ -78,7 +86,7 @@ def test_registered_and_creates_a_leased_sandbox_from_config(world):
     assert world.sandboxes[0].lease == ("held", 120)
     AmberEnvironment()
     AmberEnvironment(api_key="key-two", site_url="https://amber.test")
-    assert world.clients == [(None, None), ("key-two", "https://amber.test")]
+    assert world.clients == [(None, None), (None, None), ("key-two", "https://amber.test")]
     assert world.sandboxes[1].fields["size"] == "mu" and world.sandboxes[1].fields["network"] == "public"
 
 
@@ -149,7 +157,7 @@ def test_cleanup_releases_the_lease_and_deletes_the_sandbox_once(world):
         sandbox = env.sandbox
     assert sandbox.lease == ("released", 300) and sandbox.deleted == 1
     env.cleanup()
-    assert sandbox.deleted == 1
+    assert sandbox.deleted == 1 and [c.closed for c in world.made] == [1]
     with pytest.raises(AssertionError, match="already cleaned up"):
         env.execute({"command": "true"})
 
@@ -159,7 +167,7 @@ def test_a_failed_delete_is_logged_and_left_to_the_lease(world, caplog):
     world.delete_error = ConnectionError("site unreachable")
     with caplog.at_level(logging.WARNING, logger="minisweagent.environment"):
         env.cleanup()
-    assert env.sandbox is None and world.sandboxes[0].deleted == 1
+    assert env.sandbox is None and world.sandboxes[0].deleted == 1 and world.made[0].closed == 1
     assert "site unreachable" in caplog.text and "within 300 seconds" in caplog.text
 
 
@@ -167,7 +175,53 @@ def test_a_failed_lease_deletes_the_new_sandbox(world):
     world.heartbeat_error = RuntimeError("lease refused")
     with pytest.raises(RuntimeError, match="lease refused"):
         AmberEnvironment()
-    assert world.sandboxes[0].deleted == 1
+    assert world.sandboxes[0].deleted == 1 and world.made[0].closed == 1
+
+
+def test_a_failed_create_closes_the_client(world):
+    world.create_error = ConnectionError("site unreachable")
+    with pytest.raises(ConnectionError, match="site unreachable"):
+        AmberEnvironment()
+    assert world.sandboxes == [] and world.made[0].closed == 1
+
+
+def test_each_environment_reads_the_key_and_site_when_it_starts(monkeypatch, tmp_path):
+    """A changed AMBER_API_KEY or AMBER_SITE_URL reaches the next environment. No client is cached."""
+    from amber_sdk import AmberClient as RealClient
+
+    world, made = FakeWorld(), []
+
+    class RecordingClient(RealClient):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.closed = False
+            made.append(self)
+
+        def create(self, size, **fields):
+            world.sandboxes.append(FakeSandbox(world, {"size": size, **fields}))
+            return world.sandboxes[-1]
+
+        def close(self):
+            self.closed = True
+            super().close()
+
+    def started_with(client):
+        return client._config.api_key.reveal(), client._config.site_host
+
+    monkeypatch.setattr(amber_module, "AmberClient", RecordingClient)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("AMBER_API_KEY", "amk_test_first")
+    monkeypatch.setenv("AMBER_SITE_URL", "https://first.invalid")
+    first = AmberEnvironment()
+    monkeypatch.setenv("AMBER_API_KEY", "amk_test_second")
+    monkeypatch.setenv("AMBER_SITE_URL", "https://second.invalid")
+    second = AmberEnvironment()
+    assert started_with(made[0]) == ("amk_test_first", "first.invalid")
+    assert started_with(made[1]) == ("amk_test_second", "second.invalid")
+    first.cleanup()
+    assert made[0].closed and not made[1].closed
+    second.cleanup()
+    assert made[1].closed and [s.deleted for s in world.sandboxes] == [1, 1]
 
 
 def test_open_sandboxes_are_deleted_at_exit(world):

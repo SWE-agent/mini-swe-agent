@@ -3,7 +3,6 @@ import logging
 import os
 import platform
 import subprocess
-import threading
 import weakref
 from contextlib import ExitStack
 from typing import Any
@@ -14,8 +13,6 @@ from pydantic import BaseModel, Field, SecretStr
 from minisweagent.exceptions import Submitted
 from minisweagent.utils.serialize import recursive_merge
 
-_CLIENTS: dict[tuple[str | None, str | None], AmberClient] = {}
-_CLIENTS_LOCK = threading.Lock()
 _LIVE: "weakref.WeakSet[AmberEnvironment]" = weakref.WeakSet()
 
 
@@ -50,14 +47,6 @@ class AmberEnvironmentConfig(BaseModel):
     """Amber site URL. Defaults to `AMBER_SITE_URL`, then the one in `~/.amber/door`, then https://sandbox.agent.cloud."""
 
 
-def _client(api_key: str | None, site_url: str | None) -> AmberClient:
-    """One connection-pooled client per key and site, shared by all environments of this process."""
-    with _CLIENTS_LOCK:
-        if (api_key, site_url) not in _CLIENTS:
-            _CLIENTS[(api_key, site_url)] = AmberClient(api_key, site_url=site_url)
-        return _CLIENTS[(api_key, site_url)]
-
-
 class AmberEnvironment:
     def __init__(
         self,
@@ -75,15 +64,17 @@ class AmberEnvironment:
         self.sandbox = None
         self._lease = ExitStack()
         api_key = self.config.api_key.get_secret_value() if self.config.api_key else None
-        self.sandbox = _client(api_key, self.config.site_url).create(
-            self.config.size,
-            template=self.config.template,
-            network=self.config.network,
-            labels={"created_by": "mini-swe-agent"},
-            ttl_seconds=self.config.ttl_seconds,
-        )
-        _LIVE.add(self)
+        # Each environment reads the key and site when it starts, and closes its own client at cleanup.
+        self._client = AmberClient(api_key, site_url=self.config.site_url)
         try:
+            self.sandbox = self._client.create(
+                self.config.size,
+                template=self.config.template,
+                network=self.config.network,
+                labels={"created_by": "mini-swe-agent"},
+                ttl_seconds=self.config.ttl_seconds,
+            )
+            _LIVE.add(self)
             self._lease.enter_context(self.sandbox.lease_heartbeat(self.config.ttl_seconds))
         except BaseException:
             self.cleanup()
@@ -146,18 +137,25 @@ class AmberEnvironment:
             )
 
     def cleanup(self):
-        """Delete the sandbox. If this never runs, Amber deletes it when its lease runs out."""
+        """Delete the sandbox and close the client.
+
+        If this never runs, Amber deletes the sandbox when its lease runs out.
+        """
         sandbox, self.sandbox = getattr(self, "sandbox", None), None
-        if sandbox is None:
-            return
-        self._lease.close()
+        client, self._client = getattr(self, "_client", None), None
         try:
-            sandbox.delete()
-        except Exception as e:
-            self.logger.warning(
-                f"Could not delete Amber sandbox {sandbox.id}: {e}. "
-                f"Amber deletes it when its lease runs out, within {self.config.ttl_seconds} seconds."
-            )
+            if sandbox is not None:
+                self._lease.close()
+                try:
+                    sandbox.delete()
+                except Exception as e:
+                    self.logger.warning(
+                        f"Could not delete Amber sandbox {sandbox.id}: {e}. "
+                        f"Amber deletes it when its lease runs out, within {self.config.ttl_seconds} seconds."
+                    )
+        finally:
+            if client is not None:
+                client.close()
 
     def __enter__(self):
         return self
