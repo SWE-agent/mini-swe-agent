@@ -30,3 +30,5 @@ On top, there are a few more specialized environment classes that you can use:
 
 * **`contree`** ([`ContreeEnvironment`](../reference/environments/contree.md)) - Uses [ConTree](https://contree.dev/) for safe code execution sandboxing. Platform that built for agents and supports Git-like execution.
 
+* **`amber`** ([`AmberEnvironment`](../reference/environments/amber.md)) - Uses [Amber](https://sandbox.agent.cloud) sandboxes, Firecracker microVMs, through the [amber-sandbox](https://pypi.org/project/amber-sandbox/) SDK. Each sandbox keeps a lease while the run is alive, so Amber deletes the sandbox of a crashed run when its lease runs out.
+
