@@ -1,7 +1,9 @@
+import json
 from unittest.mock import MagicMock
 
 import pytest
 
+from minisweagent.agents.default import DefaultAgent
 from minisweagent.exceptions import FormatError
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
@@ -84,6 +86,51 @@ class TestParseToolcallActions:
         with pytest.raises(FormatError) as exc_info:
             parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
         assert "Missing 'command' argument" in exc_info.value.messages[0]["content"]
+
+    @pytest.mark.parametrize("command", [None, False, 123, [], {}])
+    def test_non_string_command_raises_format_error(self, command):
+        tool_call = MagicMock()
+        tool_call.function.name = "bash"
+        tool_call.function.arguments = json.dumps({"command": command})
+        tool_call.id = "call_1"
+        with pytest.raises(FormatError) as exc_info:
+            parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
+        message = exc_info.value.messages[0]
+        assert message["content"] == "'command' argument in bash tool call must be a string."
+        assert message["extra"]["interrupt_type"] == "FormatError"
+
+    def test_repeated_invalid_commands_stop_without_execution(self):
+        tool_call = MagicMock()
+        tool_call.function.name = "bash"
+        tool_call.function.arguments = '{"command": 123}'
+        tool_call.id = "call_1"
+        model = MagicMock()
+        model.get_template_vars.return_value = {}
+        model.format_message.side_effect = lambda **message: message
+        model.query.side_effect = lambda messages: {
+            "role": "assistant",
+            "extra": {"actions": parse_toolcall_actions([tool_call], format_error_template="{{ error }}")},
+        }
+        model.format_observation_messages.return_value = []
+        model.serialize.return_value = {}
+        env = MagicMock()
+        env.get_template_vars.return_value = {}
+        env.serialize.return_value = {}
+        env.execute.return_value = {"output": "", "returncode": 1}
+        agent = DefaultAgent(
+            model,
+            env,
+            system_template="System",
+            instance_template="{{ task }}",
+            step_limit=5,
+            max_consecutive_format_errors=3,
+        )
+
+        info = agent.run("Check the format of a synthetic tool call")
+
+        assert info["exit_status"] == "RepeatedFormatError"
+        assert model.query.call_count == 3
+        env.execute.assert_not_called()
 
 
 class TestFormatToolcallObservationMessages:
