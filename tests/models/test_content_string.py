@@ -62,12 +62,44 @@ class TestGetContentString:
                 },
                 ["<returncode>0</returncode>", "ok"],
             ),
+            (
+                {
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_1",
+                            "content": [{"type": "text", "text": "<returncode>0</returncode>\n<output>ok</output>"}],
+                        },
+                    ]
+                },
+                ["<returncode>0</returncode>", "ok"],
+            ),
+            (
+                {
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_1",
+                            "content": [
+                                {"type": "text", "text": "First result"},
+                                {"type": "text", "text": "Second result"},
+                            ],
+                        },
+                    ]
+                },
+                ["First result", "Second result"],
+            ),
         ],
     )
     def test_anthropic_content_blocks(self, message: dict, expected_fragments: list[str]):
         result = get_content_string(message)
         for fragment in expected_fragments:
             assert fragment in result
+
+    def test_anthropic_tool_result_blocks_keep_order(self):
+        blocks = [{"type": "text", "text": "First result"}, {"type": "text", "text": "Second result"}]
+        msg = {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": blocks}]}
+        assert get_content_string(msg) == "First result\n\nSecond result"
 
     def test_anthropic_tool_use_without_text_block(self):
         """tool_use-only messages must still produce visible output."""
