@@ -85,19 +85,19 @@ def parse_toolcall_actions_response(
         raise FormatError(_format_error_message(error_text))
     actions = []
     for tool_call in tool_calls:
-        error_msg = ""
+        errors = []
         args = {}
         try:
             args = json.loads(tool_call.get("arguments", "{}"))
         except Exception as e:
-            error_msg = f"Error parsing tool call arguments: {e}."
+            errors.append(f"Error parsing tool call arguments: {e}.")
         if tool_call.get("name") != "bash":
-            error_msg += f"Unknown tool '{tool_call.get('name')}'."
-        if not isinstance(args, dict) or "command" not in args:
-            error_msg += "Missing 'command' argument in bash tool call."
-        if error_msg:
+            errors.append(f"Unknown tool '{tool_call.get('name')}'.")
+        elif not errors and (not isinstance(args, dict) or "command" not in args):
+            errors.append("Missing 'command' argument in bash tool call.")
+        if errors:
             error_text = Template(format_error_template, undefined=StrictUndefined).render(
-                error=error_msg.strip(), actions=[], has_tool_calls=True, **template_kwargs
+                error=" ".join(errors), actions=[], has_tool_calls=True, **template_kwargs
             )
             raise FormatError(_format_error_message(error_text))
         actions.append({"command": args["command"], "tool_call_id": tool_call.get("call_id") or tool_call.get("id")})
