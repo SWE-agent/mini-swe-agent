@@ -1,5 +1,6 @@
 import json
 import re
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -560,3 +561,31 @@ def test_exception_handling_with_progress_manager(tmp_path, container_executable
 
             # on_uncaught_exception should not be called since exceptions are handled properly
             mock_progress_manager.on_uncaught_exception.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("operation", "args"),
+    [
+        (update_preds_file, ("third", "test-model", "third patch")),
+        (remove_from_preds_file, ("first",)),
+    ],
+    ids=["update", "remove"],
+)
+def test_predictions_survive_an_interrupted_write(tmp_path, monkeypatch, operation, args):
+    output_path = tmp_path / "preds.json"
+    update_preds_file(output_path, "first", "test-model", "first patch")
+    update_preds_file(output_path, "second", "test-model", "second patch")
+    original = json.loads(output_path.read_text())
+    write_text = Path.write_text
+
+    def partial_write(path, data, *args, **kwargs):
+        write_text(path, data[:12], *args, **kwargs)
+        raise OSError("disk full during prediction write")
+
+    with monkeypatch.context() as patcher:
+        patcher.setattr(Path, "write_text", partial_write)
+        with pytest.raises(OSError, match="disk full"):
+            operation(output_path, *args)
+
+    assert json.loads(output_path.read_text()) == original
+    assert list(tmp_path.iterdir()) == [output_path]
