@@ -87,6 +87,13 @@ def _process_test_actions(actions: list[dict]) -> bool:
     return False
 
 
+def _summarize(model, messages: list[dict]) -> dict:
+    """Shared `summarize` for deterministic models: records the input and returns `config.summary`."""
+    model.summarize_inputs.append(messages)
+    GLOBAL_MODEL_STATS.add(model.config.cost_per_call)
+    return {"role": "assistant", "content": model.config.summary, "extra": {"cost": model.config.cost_per_call}}
+
+
 class DeterministicModelConfig(BaseModel):
     outputs: list[dict]
     """List of exact output messages to return in sequence. Each dict should have 'role', 'content', and 'extra' (with 'actions')."""
@@ -99,6 +106,8 @@ class DeterministicModelConfig(BaseModel):
     """Template used to render the observation after executing an action."""
     multimodal_regex: str = ""
     """Regex to extract multimodal content. Empty string disables multimodal processing."""
+    summary: str = "Summary of the work so far."
+    """Text returned by `summarize` (used for context compaction)."""
 
 
 class DeterministicModel:
@@ -106,6 +115,7 @@ class DeterministicModel:
         """Initialize with a list of output messages to return in sequence."""
         self.config = DeterministicModelConfig(**kwargs)
         self.current_index = -1
+        self.summarize_inputs: list[list[dict]] = []
 
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         self.current_index += 1
@@ -114,6 +124,9 @@ class DeterministicModel:
             return self.query(messages, **kwargs)
         GLOBAL_MODEL_STATS.add(self.config.cost_per_call)
         return output
+
+    def summarize(self, messages: list[dict]) -> dict:
+        return _summarize(self, messages)
 
     def format_message(self, **kwargs) -> dict:
         return expand_multimodal_content(kwargs, pattern=self.config.multimodal_regex)
@@ -155,6 +168,8 @@ class DeterministicToolcallModelConfig(BaseModel):
     """Template used to render the observation after executing an action."""
     multimodal_regex: str = ""
     """Regex to extract multimodal content. Empty string disables multimodal processing."""
+    summary: str = "Summary of the work so far."
+    """Text returned by `summarize` (used for context compaction)."""
 
 
 class DeterministicToolcallModel:
@@ -162,6 +177,7 @@ class DeterministicToolcallModel:
         """Initialize with a list of toolcall output messages to return in sequence."""
         self.config = DeterministicToolcallModelConfig(**kwargs)
         self.current_index = -1
+        self.summarize_inputs: list[list[dict]] = []
 
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         self.current_index += 1
@@ -170,6 +186,9 @@ class DeterministicToolcallModel:
             return self.query(messages, **kwargs)
         GLOBAL_MODEL_STATS.add(self.config.cost_per_call)
         return output
+
+    def summarize(self, messages: list[dict]) -> dict:
+        return _summarize(self, messages)
 
     def format_message(self, **kwargs) -> dict:
         return expand_multimodal_content(kwargs, pattern=self.config.multimodal_regex)

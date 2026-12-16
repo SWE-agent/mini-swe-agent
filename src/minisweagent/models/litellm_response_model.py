@@ -23,6 +23,8 @@ class LitellmResponseModelConfig(LitellmModelConfig):
 
 
 class LitellmResponseModel(LitellmModel):
+    summarize = None  # context compaction is not supported for the responses API yet
+
     def __init__(self, *, config_class: Callable = LitellmResponseModelConfig, **kwargs):
         super().__init__(config_class=config_class, **kwargs)
 
