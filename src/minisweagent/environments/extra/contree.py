@@ -80,7 +80,7 @@ class ContreeEnvironment(Environment):
         )
 
     def _shell_command(self, command: str) -> str:
-        shell_cmd = " ".join(self.config.interpreter)
+        shell_cmd = shlex.join(self.config.interpreter)
         return f"{shell_cmd} {shlex.quote(command)}"
 
     def execute(self, action: dict, cwd: str = "", *, timeout: int | None = None) -> ExecutionResult:
