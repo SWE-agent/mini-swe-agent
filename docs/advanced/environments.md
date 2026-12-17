@@ -30,3 +30,4 @@ On top, there are a few more specialized environment classes that you can use:
 
 * **`contree`** ([`ContreeEnvironment`](../reference/environments/contree.md)) - Uses [ConTree](https://contree.dev/) for safe code execution sandboxing. Platform that built for agents and supports Git-like execution.
 
+* **`blinkvm`** ([`BlinkVMEnvironment`](../reference/environments/blinkvm.md)) - Runs each environment in a [BlinkVM](https://blinkvm.dev) sandbox, a Linux microVM. Builds a template from the Docker image on first use, so SWE-bench runs need no local Docker.
