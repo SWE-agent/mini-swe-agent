@@ -25,4 +25,4 @@ def get_context_class(spec: str) -> type[ContextManager]:
 
 def get_context_manager(config: dict) -> ContextManager:
     config = copy.deepcopy(config)
-    return get_context_class(config.pop("context_class", "full"))(**config)
+    return get_context_class(config.pop("context_class", "compact"))(**config)
