@@ -167,6 +167,27 @@ def test_local_environment_timeout_kills_child_process():
             _kill_process_if_running(child_pid)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="setsid is POSIX-specific")
+def test_local_environment_timeout_does_not_wait_for_escaped_child():
+    """A child that leaves the process group but keeps stdout open must not block the timeout."""
+    with tempfile.TemporaryDirectory() as temp_dir:
+        pid_file = Path(temp_dir) / "child.pid"
+        escaped = f"{shlex.quote(sys.executable)} -c 'import os,sys,time; open(sys.argv[1],\"w\").write(str(os.getpid())); time.sleep(60)' {shlex.quote(str(pid_file))}"
+        command = f"{shlex.quote(sys.executable)} -c 'import os,sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' sh -c {shlex.quote(escaped)} & echo started; sleep 60"
+        env = LocalEnvironment(timeout=1)
+        start = time.monotonic()
+        result = env.execute({"command": command})
+        elapsed = time.monotonic() - start
+        child_pid = _read_pid(pid_file)
+        try:
+            assert result["returncode"] == -1
+            assert result["extra"]["exception_type"] == "TimeoutExpired"
+            assert "started" in result["output"]
+            assert elapsed < 15, f"timeout took {elapsed:.1f}s; the escaped child held the pipe"
+        finally:
+            _kill_process_if_running(child_pid)
+
+
 def _read_pid(pid_file: Path) -> int:
     for _ in range(50):
         if pid_file.is_file() and (content := pid_file.read_text().strip()):

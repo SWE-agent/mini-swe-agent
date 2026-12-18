@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from minisweagent.exceptions import Submitted
 from minisweagent.utils.serialize import recursive_merge
 
+_POST_KILL_READ_SECONDS = 5
+
 
 class LocalEnvironmentConfig(BaseModel):
     cwd: str = ""
@@ -87,6 +89,22 @@ def _run(command: str, cwd: str, env: dict[str, str], timeout: int) -> subproces
         stdout, _ = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL) if os.name == "posix" else process.kill()
-        stdout, _ = process.communicate()
-        raise subprocess.TimeoutExpired(command, timeout, output=stdout)
+        raise subprocess.TimeoutExpired(command, timeout, output=_collect_output_after_kill(process))
     return subprocess.CompletedProcess(command, process.returncode, stdout=stdout)
+
+
+def _collect_output_after_kill(process: subprocess.Popen) -> str:
+    """Read what the killed command printed, without waiting on processes that escaped the kill.
+
+    A child started with `setsid` or `nohup ... &` leaves the process group, so the kill misses it,
+    but it can still hold the stdout pipe open. Reading until EOF would then block until that child
+    exits, which can be hours, and the agent would stall on a command that already timed out.
+    """
+    try:
+        stdout, _ = process.communicate(timeout=_POST_KILL_READ_SECONDS)
+        return stdout
+    except subprocess.TimeoutExpired as e:
+        partial = e.output or ""
+        process.stdout.close()  # type: ignore[union-attr]
+        process.wait()
+        return partial.decode("utf-8", errors="replace") if isinstance(partial, bytes) else partial
