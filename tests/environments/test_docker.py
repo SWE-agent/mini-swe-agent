@@ -228,3 +228,110 @@ def test_docker_environment_custom_container_timeout(executable):
             )
     finally:
         env.cleanup()
+
+
+def test_docker_environment_timeout_kills_container_process_group():
+    """On TimeoutExpired, execute() kills the timed-out in-container process group."""
+    calls: list[list[str]] = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        if len(calls) == 1:
+            return subprocess.CompletedProcess(cmd, 0, stdout="cid-123\n", stderr="")
+        if len(calls) == 2:
+            raise subprocess.TimeoutExpired(cmd=cmd, timeout=1, output=b"partial output\n")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    with patch("minisweagent.environments.docker.subprocess.run", side_effect=fake_run):
+        env = DockerEnvironment(image="python:3.11", timeout=1)
+        try:
+            result = env.execute({"command": "sleep 60 && touch /tmp/late"})
+        finally:
+            env.container_id = None
+
+    assert result["returncode"] == -1
+    assert result["output"] == "partial output\n"
+    assert result["extra"]["exception_type"] == "TimeoutExpired"
+    assert len(calls) == 3
+
+    exec_cmd = calls[1]
+    assert exec_cmd[:4] == ["docker", "exec", "-w", "/"]
+    assert "cid-123" in exec_cmd
+    sh_idx = exec_cmd.index("sh")
+    pid_file = exec_cmd[sh_idx + 4]
+    assert pid_file.startswith("/tmp/.mswea_")
+    assert exec_cmd[sh_idx + 5 :] == ["bash", "-lc", "sleep 60 && touch /tmp/late"]
+
+    kill_cmd = calls[2]
+    assert kill_cmd[:5] == ["docker", "exec", "cid-123", "sh", "-c"]
+    assert 'kill -9 -"$p"' in kill_cmd[5]
+    assert kill_cmd[7] == pid_file
+
+
+def test_docker_environment_execute_wraps_custom_interpreter_and_cleans_pidfile():
+    """Normal execution wraps configured interpreter cleanly and removes pidfile on exit."""
+    calls: list[list[str]] = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        if len(calls) == 1:
+            return subprocess.CompletedProcess(cmd, 0, stdout="cid-789\n", stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
+
+    with patch("minisweagent.environments.docker.subprocess.run", side_effect=fake_run):
+        env = DockerEnvironment(image="python:3.11", interpreter=["python", "-c"], env={"FOO": "bar"})
+        try:
+            result = env.execute({"command": "print('ok')"}, cwd="/work")
+        finally:
+            env.container_id = None
+
+    assert result == {"output": "ok\n", "returncode": 0, "exception_info": ""}
+    exec_cmd = calls[1]
+    assert exec_cmd[:6] == ["docker", "exec", "-w", "/work", "-e", "FOO=bar"]
+    sh_idx = exec_cmd.index("sh")
+    assert 'rm -f "$f"' in exec_cmd[sh_idx + 2]
+    assert exec_cmd[sh_idx + 5 :] == ["python", "-c", "print('ok')"]
+
+
+def test_docker_environment_timeout_ignores_kill_cleanup_failure():
+    """Cleanup errors while killing a timed-out container process must not mask TimeoutExpired."""
+    calls = 0
+
+    def fake_run(cmd, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return subprocess.CompletedProcess(cmd, 0, stdout="cid-456\n", stderr="")
+        if calls == 2:
+            raise subprocess.TimeoutExpired(cmd=cmd, timeout=2, output="partial")
+        raise subprocess.TimeoutExpired(cmd=cmd, timeout=10)
+
+    with patch("minisweagent.environments.docker.subprocess.run", side_effect=fake_run):
+        env = DockerEnvironment(image="python:3.11", timeout=2)
+        try:
+            result = env.execute({"command": "sleep 60"})
+        finally:
+            env.container_id = None
+
+    assert result["returncode"] == -1
+    assert result["output"] == "partial"
+    assert result["extra"]["exception_type"] == "TimeoutExpired"
+    assert calls == 3
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("executable", environment_params)
+def test_docker_environment_timeout_kills_in_container_process(executable):
+    """Verify timed-out commands do not leave orphan processes running inside the container."""
+    env = DockerEnvironment(image="python:3.11", executable=executable, timeout=1)
+
+    try:
+        result = env.execute({"command": "sleep 60 && touch /tmp/mswea_late_marker"})
+        assert result["returncode"] == -1
+        assert result["extra"]["exception_type"] == "TimeoutExpired"
+
+        check = env.execute({"command": "ps -eo args | grep '[s]leep 60' || true; test ! -e /tmp/mswea_late_marker"})
+        assert check["returncode"] == 0
+        assert "sleep 60" not in check["output"]
+    finally:
+        env.cleanup()

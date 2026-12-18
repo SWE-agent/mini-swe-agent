@@ -98,11 +98,33 @@ class DockerEnvironment:
         self.logger.info(f"Started container {container_name} with ID {result.stdout.strip()}")
         self.container_id = result.stdout.strip()
 
+    def _kill_container_process(self, pid_file: str) -> None:
+        """Best-effort cleanup of a timed-out command's process group inside the container."""
+        assert self.container_id, "Container not started"
+        kill_script = (
+            'if [ -f "$1" ]; then '
+            'p=$(cat "$1" 2>/dev/null); '
+            'rm -f "$1"; '
+            '[ -n "$p" ] && { kill -9 -"$p" 2>/dev/null || kill -9 "$p" 2>/dev/null || true; }; '
+            "fi"
+        )
+        try:
+            subprocess.run(
+                [self.config.executable, "exec", self.container_id, "sh", "-c", kill_script, "_", pid_file],
+                capture_output=True,
+                timeout=10,
+            )
+        except Exception as exc:
+            self.logger.debug(f"Failed to kill timed-out process in container {self.container_id}: {exc}")
+
     def execute(self, action: dict, cwd: str = "", *, timeout: int | None = None) -> dict[str, Any]:
         """Execute a command in the Docker container and return the result as a dict."""
         command = action.get("command", "")
         cwd = cwd or self.config.cwd
         assert self.container_id, "Container not started"
+
+        pid_file = f"/tmp/.mswea_{uuid.uuid4().hex[:12]}.pid"
+        wrapper = 'f=$1; shift; printf "%s\\n" "$$" > "$f" 2>/dev/null; "$@"; rc=$?; rm -f "$f"; exit "$rc"'
 
         cmd = [self.config.executable, "exec", "-w", cwd]
         for key in self.config.forward_env:
@@ -110,7 +132,7 @@ class DockerEnvironment:
                 cmd.extend(["-e", f"{key}={value}"])
         for key, value in self.config.env.items():
             cmd.extend(["-e", f"{key}={value}"])
-        cmd.extend([self.container_id, *self.config.interpreter, command])
+        cmd.extend([self.container_id, "sh", "-c", wrapper, "_", pid_file, *self.config.interpreter, command])
 
         try:
             result = subprocess.run(
@@ -124,6 +146,8 @@ class DockerEnvironment:
             )
             output = {"output": result.stdout, "returncode": result.returncode, "exception_info": ""}
         except Exception as e:
+            if isinstance(e, subprocess.TimeoutExpired):
+                self._kill_container_process(pid_file)
             raw_output = getattr(e, "output", None)
             raw_output = (
                 raw_output.decode("utf-8", errors="replace") if isinstance(raw_output, bytes) else (raw_output or "")
