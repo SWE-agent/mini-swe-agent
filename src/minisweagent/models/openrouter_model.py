@@ -100,6 +100,7 @@ class OpenRouterModel:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
                 response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         try:
@@ -123,6 +124,7 @@ class OpenRouterModel:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
                 response = self._query(self._prepare_messages_for_api(messages), **self.summarize_kwargs)
+                self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         return {
@@ -131,9 +133,29 @@ class OpenRouterModel:
             "extra": {"response": response, **cost_output, "timestamp": time.time()},
         }
 
+    def _validate_response(self, response: dict) -> None:
+        choices = response.get("choices") if isinstance(response, dict) else None
+        if (
+            not isinstance(choices, list)
+            or not choices
+            or not isinstance(choices[0], dict)
+            or not isinstance(choices[0].get("message"), dict)
+        ):
+            raise OpenRouterAPIError(f"Invalid chat completion response: {response}")
+
     def _calculate_cost(self, response) -> dict[str, float]:
         usage = response.get("usage", {})
-        cost = usage.get("cost", 0.0)
+        cost = usage.get("cost") or 0.0
+        if cost <= 0.0:
+            # OpenRouter sometimes reports cost 0 for billed calls (e.g. BYOK), but tracks
+            # the actual spend in usage.cost_details.upstream_inference_cost.
+            upstream_cost = (usage.get("cost_details") or {}).get("upstream_inference_cost") or 0.0
+            if upstream_cost > 0.0:
+                logger.warning(
+                    f"OpenRouter reported cost {cost} for model {self.config.model_name}, but "
+                    f"usage.cost_details.upstream_inference_cost is {upstream_cost}. Using the upstream cost."
+                )
+                cost = upstream_cost
         if cost <= 0.0 and self.config.cost_tracking != "ignore_errors":
             raise RuntimeError(
                 f"No valid cost information available from OpenRouter API for model {self.config.model_name}: "

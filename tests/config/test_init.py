@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 import pytest
+from litellm import ModelResponse
 
 from minisweagent.config import (
     _key_value_spec_to_nested_dict,
@@ -12,6 +13,11 @@ from minisweagent.config import (
     get_config_from_spec,
     get_config_path,
 )
+from minisweagent.models import get_model, get_model_class
+from minisweagent.models.litellm_model import LitellmModel
+from minisweagent.models.litellm_textbased_model import LitellmTextbasedModel
+from minisweagent.models.openrouter_textbased_model import OpenRouterTextbasedModel
+from minisweagent.models.portkey_model import PortkeyModel
 
 
 class TestKeyValueSpecToNestedDict:
@@ -137,3 +143,34 @@ _ALL_BUILTIN_CONFIGS = list(builtin_config_dir.rglob("*.yaml"))
 def test_all_builtin_configs_findable_by_name(yaml_file):
     """All builtin YAML configs should be findable by their stem name."""
     assert get_config_path(yaml_file.stem) == yaml_file
+
+
+@pytest.mark.parametrize(
+    ("preset", "expected_class"),
+    [
+        ("mini_textbased", LitellmTextbasedModel),
+        ("swebench_backticks", LitellmTextbasedModel),
+        ("swebench_xml", OpenRouterTextbasedModel),
+    ],
+)
+def test_text_preset_parses_example(preset: str, expected_class: type):
+    config = get_config_from_spec(preset)
+    model = get_model("test", config["model"])
+    example = config["agent"]["instance_template"].split("<example_response>")[1].split("</example_response>")[0]
+    response = ModelResponse(choices=[{"message": {"content": example}}])
+    assert model._parse_actions(response) == [{"command": "ls -la"}]
+    assert type(model) is expected_class
+
+
+@pytest.mark.parametrize(
+    ("preset", "expected_class"),
+    [
+        ("mini", LitellmModel),
+        ("swebench", LitellmModel),
+        ("programbench", LitellmModel),
+        ("swebench_modal", PortkeyModel),
+    ],
+)
+def test_tool_call_preset_model(preset: str, expected_class: type):
+    config = get_config_from_spec(preset)["model"]
+    assert get_model_class("test", config.get("model_class", "")) is expected_class
