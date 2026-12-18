@@ -97,7 +97,7 @@ def test_litellm_model_cost_tracking_ignore_errors():
         mock_response.model_dump.return_value = {"test": "response"}
         mock_completion.return_value = mock_response
 
-        with patch("litellm.cost_calculator.completion_cost", side_effect=ValueError("Model not found")):
+        with patch("litellm.completion_cost", side_effect=ValueError("Model not found")):
             messages = [{"role": "user", "content": "test"}]
             result = model.query(messages)
 
@@ -116,7 +116,7 @@ def test_litellm_model_cost_validation_zero_cost():
         mock_response.model_dump.return_value = {"test": "response"}
         mock_completion.return_value = mock_response
 
-        with patch("litellm.cost_calculator.completion_cost", return_value=0.0):
+        with patch("litellm.completion_cost", return_value=0.0):
             messages = [{"role": "user", "content": "test"}]
 
             with pytest.raises(RuntimeError) as exc_info:
