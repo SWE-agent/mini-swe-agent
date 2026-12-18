@@ -131,7 +131,7 @@ class PortkeyResponseAPIModel:
 
     def _calculate_cost(self, response) -> dict[str, float]:
         try:
-            cost = litellm.cost_calculator.completion_cost(
+            cost = litellm.completion_cost(
                 response, model=self.config.litellm_model_name_override or self.config.model_name
             )
             assert cost > 0.0, f"Cost is not positive: {cost}"

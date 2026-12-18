@@ -193,7 +193,7 @@ class PortkeyModel:
             )
             response_for_cost_calc.usage.prompt_tokens = total_tokens - completion_tokens
         try:
-            cost = litellm.cost_calculator.completion_cost(
+            cost = litellm.completion_cost(
                 response_for_cost_calc, model=self.config.litellm_model_name_override or None
             )
             assert cost >= 0.0, f"Cost is negative: {cost}"
