@@ -440,6 +440,7 @@ class ExceptionModel:
         self.exception_message = exception_message
         self.cost = 0.0
         self.n_calls = 0
+        self.context_window = 1_000_000
         self.config = ExceptionModelConfig()
 
     def query(self, *args, **kwargs):

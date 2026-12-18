@@ -162,6 +162,7 @@ class _SubmittingModel:
     def __init__(self):
         self.cost = 0.0
         self.n_calls = 0
+        self.context_window = 1_000_000
         self.config = _SubmittingModelConfig()
 
     def query(self, *args, **kwargs):
