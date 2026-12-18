@@ -23,10 +23,11 @@ class LitellmResponseModelConfig(LitellmModelConfig):
 
 
 class LitellmResponseModel(LitellmModel):
-    summarize = None  # context compaction is not supported for the responses API yet
-
     def __init__(self, *, config_class: Callable = LitellmResponseModelConfig, **kwargs):
         super().__init__(config_class=config_class, **kwargs)
+
+    def summarize(self, messages: list[dict]) -> dict:
+        raise NotImplementedError("Context compaction is not supported for the responses API yet")
 
     def _prepare_messages_for_api(self, messages: list[dict]) -> list[dict]:
         """Flatten response objects into their output items for stateless API calls."""

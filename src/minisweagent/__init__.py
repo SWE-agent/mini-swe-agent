@@ -80,8 +80,19 @@ class Agent(Protocol):
     def save(self, path: Path | None, *extra_dicts) -> dict: ...
 
 
+class ContextManager(Protocol):
+    """Protocol for context management strategies."""
+
+    def __call__(self, agent: Agent) -> list[dict]:
+        """Return the messages to send to the model (may also modify `agent`, e.g., add messages)."""
+        ...
+
+    def serialize(self) -> dict: ...
+
+
 __all__ = [
     "Agent",
+    "ContextManager",
     "Model",
     "Environment",
     "package_dir",
