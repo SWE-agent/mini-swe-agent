@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -8,6 +9,7 @@ from minisweagent.models.utils.actions_toolcall import (
     format_toolcall_observation_messages,
     parse_toolcall_actions,
 )
+from minisweagent.models.utils.actions_toolcall_response import parse_toolcall_actions_response
 
 
 class TestParseToolcallActions:
@@ -65,7 +67,7 @@ class TestParseToolcallActions:
         tool_call.id = "call_1"
         with pytest.raises(FormatError) as exc_info:
             parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
-        assert "Unknown tool 'unknown_tool'" in exc_info.value.messages[0]["content"]
+        assert exc_info.value.messages[0]["content"] == "Unknown tool 'unknown_tool'."
 
     def test_invalid_json_raises_format_error(self):
         tool_call = MagicMock()
@@ -74,7 +76,10 @@ class TestParseToolcallActions:
         tool_call.id = "call_1"
         with pytest.raises(FormatError) as exc_info:
             parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
-        assert "Error parsing tool call arguments" in exc_info.value.messages[0]["content"]
+        assert (
+            exc_info.value.messages[0]["content"]
+            == "Error parsing tool call arguments: Expecting value: line 1 column 1 (char 0)."
+        )
 
     def test_missing_command_raises_format_error(self):
         tool_call = MagicMock()
@@ -83,7 +88,55 @@ class TestParseToolcallActions:
         tool_call.id = "call_1"
         with pytest.raises(FormatError) as exc_info:
             parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
-        assert "Missing 'command' argument" in exc_info.value.messages[0]["content"]
+        assert exc_info.value.messages[0]["content"] == "Missing 'command' argument in bash tool call."
+
+
+@pytest.mark.parametrize(
+    ("parser", "name", "arguments", "expected_error"),
+    [
+        (
+            "chat",
+            "bash",
+            "not valid json",
+            "Error parsing tool call arguments: Expecting value: line 1 column 1 (char 0).",
+        ),
+        (
+            "response",
+            "bash",
+            "not valid json",
+            "Error parsing tool call arguments: Expecting value: line 1 column 1 (char 0).",
+        ),
+        ("chat", "lookup", '{"query": "example"}', "Unknown tool 'lookup'."),
+        ("response", "lookup", '{"query": "example"}', "Unknown tool 'lookup'."),
+        (
+            "chat",
+            "lookup",
+            "not valid json",
+            "Error parsing tool call arguments: Expecting value: line 1 column 1 (char 0). Unknown tool 'lookup'.",
+        ),
+        (
+            "response",
+            "lookup",
+            "not valid json",
+            "Error parsing tool call arguments: Expecting value: line 1 column 1 (char 0). Unknown tool 'lookup'.",
+        ),
+        ("chat", "bash", '["not", "an", "object"]', "Missing 'command' argument in bash tool call."),
+        ("response", "bash", '["not", "an", "object"]', "Missing 'command' argument in bash tool call."),
+    ],
+)
+def test_validation_error_does_not_include_inapplicable_missing_command_error(parser, name, arguments, expected_error):
+    if parser == "chat":
+        tool_call = SimpleNamespace(id="call_1", function=SimpleNamespace(name=name, arguments=arguments))
+        with pytest.raises(FormatError) as exc_info:
+            parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
+        assert exc_info.value.messages[0]["content"] == expected_error
+    else:
+        with pytest.raises(FormatError) as exc_info:
+            parse_toolcall_actions_response(
+                [{"type": "function_call", "call_id": "call_1", "name": name, "arguments": arguments}],
+                format_error_template="{{ error }}",
+            )
+        assert exc_info.value.messages[0]["content"] == [{"type": "input_text", "text": expected_error}]
 
 
 class TestFormatToolcallObservationMessages:
