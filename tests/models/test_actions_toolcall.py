@@ -1,8 +1,13 @@
+import json
 from unittest.mock import MagicMock
 
 import pytest
+from openai.types.chat import ChatCompletionMessage
 
+from minisweagent.agents.default import DefaultAgent
+from minisweagent.environments.local import LocalEnvironment
 from minisweagent.exceptions import FormatError
+from minisweagent.models.test_models import DeterministicToolcallModel, make_toolcall_output
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -84,6 +89,47 @@ class TestParseToolcallActions:
         with pytest.raises(FormatError) as exc_info:
             parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
         assert "Missing 'command' argument" in exc_info.value.messages[0]["content"]
+
+    def test_non_string_command_raises_format_error(self):
+        for command in [None, False, 123, [], {}]:
+            message = ChatCompletionMessage(role="assistant", tool_calls=[_bash_call(command)])
+            with pytest.raises(FormatError) as exc_info:
+                parse_toolcall_actions(message.tool_calls, format_error_template="{{ error }}")
+            error = exc_info.value.messages[0]
+            assert error["content"] == "'command' argument in bash tool call must be a string."
+            assert error["extra"]["interrupt_type"] == "FormatError"
+
+
+def _bash_call(command):
+    return {
+        "id": "call_1",
+        "type": "function",
+        "function": {"name": "bash", "arguments": json.dumps({"command": command})},
+    }
+
+
+class _ParsingToolcallModel(DeterministicToolcallModel):
+    def query(self, messages, **kwargs):
+        output = super().query(messages, **kwargs)
+        message = ChatCompletionMessage(role="assistant", tool_calls=output["tool_calls"])
+        actions = parse_toolcall_actions(message.tool_calls, format_error_template="{{ error }}")
+        return {**output, "extra": {**output["extra"], "actions": actions}}
+
+
+def test_repeated_non_string_commands_exit_before_tool_execution(tmp_path):
+    model = _ParsingToolcallModel(outputs=[make_toolcall_output(None, [_bash_call(123)], [])] * 5)
+    agent = DefaultAgent(
+        model,
+        LocalEnvironment(cwd=str(tmp_path)),
+        system_template="System",
+        instance_template="{{ task }}",
+        step_limit=5,
+        max_consecutive_format_errors=3,
+    )
+
+    assert agent.run("Check the format of a synthetic tool call")["exit_status"] == "RepeatedFormatError"
+    assert agent.n_calls == 3
+    assert not any(message["role"] == "tool" for message in agent.messages)
 
 
 class TestFormatToolcallObservationMessages:
