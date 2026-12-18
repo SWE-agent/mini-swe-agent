@@ -55,6 +55,8 @@ class LitellmModel:
         litellm.exceptions.AuthenticationError,
         KeyboardInterrupt,
     ]
+    query_text_kwargs: dict[str, Any] = {"tool_choice": "none"}
+    """Extra API arguments for `query_text`. Tools stay declared (needed for tool call history), but cannot be called."""
 
     def __init__(self, *, config_class: Callable = LitellmModelConfig, **kwargs):
         self.config = config_class(**kwargs)
@@ -104,6 +106,19 @@ class LitellmModel:
             "timestamp": time.time(),
         }
         return message
+
+    def query_text(self, messages: list[dict]) -> dict:
+        """Query the model for a plain text reply without parsing actions (used for context compaction)."""
+        for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
+            with attempt:
+                response = self._query(self._prepare_messages_for_api(messages), **self.query_text_kwargs)
+        cost_output = self._calculate_cost(response)
+        GLOBAL_MODEL_STATS.add(cost_output["cost"])
+        return {
+            "role": "assistant",
+            "content": response.choices[0].message.content or "",
+            "extra": {"response": response.model_dump(), **cost_output, "timestamp": time.time()},
+        }
 
     def _calculate_cost(self, response) -> dict[str, float]:
         try:
