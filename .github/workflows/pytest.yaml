@@ -52,12 +52,13 @@ jobs:
           sudo chmod u+s $(which bwrap)  # ensure we can set uid permissions
       - name: Install singularity/apptainer
         run: |
-            sudo apt-get install -y wget
             cd /tmp
-            wget https://github.com/apptainer/apptainer/releases/download/v1.3.4/apptainer_1.3.4_amd64.deb
-            sudo dpkg -i apptainer_1.3.4_amd64.deb || sudo apt-get install -f -y
+            # "trixie+" build: for newer distros like Ubuntu 26.04 (libfuse3-4). The plain build fails to install there.
+            wget -q -O apptainer.deb https://github.com/apptainer/apptainer/releases/download/v1.6.1/apptainer_1.6.1-trixie%2B_amd64.deb
+            sudo apt-get install -y ./apptainer.deb
             # Create singularity symlink for compatibility
             sudo ln -sf /usr/bin/apptainer /usr/bin/singularity
+            apptainer --version
       - name: Install uv
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh

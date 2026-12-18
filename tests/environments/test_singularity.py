@@ -39,7 +39,7 @@ def test_singularity_environment_basic_execution():
     env = SingularityEnvironment(image="docker://python:3.11-slim")
 
     result = env.execute({"command": "echo 'hello world'"})
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "hello world" in result["output"]
 
 
@@ -53,12 +53,12 @@ def test_singularity_environment_set_env_variables():
 
     # Test single environment variable
     result = env.execute({"command": "echo $TEST_VAR"})
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "test_value" in result["output"]
 
     # Test multiple environment variables
     result = env.execute({"command": "echo $TEST_VAR $ANOTHER_VAR"})
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "test_value another_value" in result["output"]
 
 
@@ -71,12 +71,12 @@ def test_singularity_environment_forward_env_variables():
 
         # Test single forwarded environment variable
         result = env.execute({"command": "echo $HOST_VAR"})
-        assert result["returncode"] == 0
+        assert result["returncode"] == 0, result["output"]
         assert "host_value" in result["output"]
 
         # Test multiple forwarded environment variables
         result = env.execute({"command": "echo $HOST_VAR $ANOTHER_HOST_VAR"})
-        assert result["returncode"] == 0
+        assert result["returncode"] == 0, result["output"]
         assert "host_value another_host_value" in result["output"]
 
 
@@ -87,7 +87,7 @@ def test_singularity_environment_forward_nonexistent_env_variables():
     env = SingularityEnvironment(image="docker://python:3.11-slim", forward_env=["NONEXISTENT_VAR"])
 
     result = env.execute({"command": 'echo "[$NONEXISTENT_VAR]"'})
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "[]" in result["output"]  # Empty variable should result in empty string
 
 
@@ -101,7 +101,7 @@ def test_singularity_environment_combined_env_and_forward():
         )
 
         result = env.execute({"command": "echo $SET_VAR $HOST_VAR"})
-        assert result["returncode"] == 0
+        assert result["returncode"] == 0, result["output"]
         assert "from_config from_host" in result["output"]
 
 
@@ -115,7 +115,7 @@ def test_singularity_environment_env_override_forward():
         )
 
         result = env.execute({"command": "echo $CONFLICT_VAR"})
-        assert result["returncode"] == 0
+        assert result["returncode"] == 0, result["output"]
         # The explicitly set env should take precedence (comes after forwarded in singularity exec command)
         assert "from_config" in result["output"]
 
@@ -127,7 +127,7 @@ def test_singularity_environment_custom_cwd():
     env = SingularityEnvironment(image="docker://python:3.11-slim", cwd="/tmp")
 
     result = env.execute({"command": "pwd"})
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "/tmp" in result["output"]
 
 
@@ -138,7 +138,7 @@ def test_singularity_environment_cwd_parameter_override():
     env = SingularityEnvironment(image="docker://python:3.11-slim", cwd="/")
 
     result = env.execute({"command": "pwd"}, cwd="/tmp")
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "/tmp" in result["output"]
 
 
@@ -149,7 +149,7 @@ def test_singularity_environment_command_failure():
     env = SingularityEnvironment(image="docker://python:3.11-slim")
 
     result = env.execute({"command": "exit 42"})
-    assert result["returncode"] == 42
+    assert result["returncode"] == 42, result["output"]
 
 
 @pytest.mark.slow
@@ -159,7 +159,7 @@ def test_singularity_environment_timeout():
     env = SingularityEnvironment(image="docker://python:3.11-slim", timeout=1)
 
     result = env.execute({"command": "sleep 5"})
-    assert result["returncode"] == -1
+    assert result["returncode"] == -1, result["output"]
     assert "timed out" in result["exception_info"]
     assert result["extra"]["exception_type"] == "TimeoutExpired"
 
@@ -171,9 +171,9 @@ def test_singularity_environment_writable_sandbox():
     env = SingularityEnvironment(image="docker://python:3.11-slim")
 
     result = env.execute({"command": "echo 'test content' > /tmp/test_file.txt && cat /tmp/test_file.txt"})
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "test content" in result["output"]
 
     result = env.execute({"command": "touch /usr/testfile && ls /usr/testfile"})
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "/usr/testfile" in result["output"]
