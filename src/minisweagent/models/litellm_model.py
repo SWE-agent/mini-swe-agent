@@ -3,7 +3,6 @@ import logging
 import os
 import time
 from collections.abc import Callable
-from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal
 
@@ -66,17 +65,13 @@ class LitellmModel:
         if self.config.litellm_model_registry and Path(self.config.litellm_model_registry).is_file():
             litellm.utils.register_model(json.loads(Path(self.config.litellm_model_registry).read_text()))
 
-    @cached_property
+    @property
     def context_window(self) -> int:
         """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
-        if self.config.context_window:
-            return self.config.context_window
         try:
-            if max_input_tokens := litellm.get_model_info(self.config.model_name).get("max_input_tokens"):
-                return max_input_tokens
-        except Exception:  # LiteLLM raises if the model is not in its registry
-            pass
-        raise ValueError(f"Unknown context window for {self.config.model_name!r}. Please set `model.context_window`.")
+            return self.config.context_window or int(litellm.get_model_info(self.config.model_name)["max_input_tokens"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         try:

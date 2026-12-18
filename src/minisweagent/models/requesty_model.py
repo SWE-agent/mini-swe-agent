@@ -72,10 +72,11 @@ class RequestyModel:
         """Context window: `config.context_window`, else from Requesty's models API."""
         if self.config.context_window:
             return self.config.context_window
-        models = requests.get("https://router.requesty.ai/v1/models", timeout=60).json()["data"]
-        if context_window := next((m.get("context_window") for m in models if m["id"] == self.config.model_name), None):
-            return context_window
-        raise ValueError(f"Unknown context window for {self.config.model_name!r}. Please set `model.context_window`.")
+        try:
+            models = requests.get("https://router.requesty.ai/v1/models", timeout=60).json()["data"]
+            return int(next(m["context_window"] for m in models if m["id"] == self.config.model_name))
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {

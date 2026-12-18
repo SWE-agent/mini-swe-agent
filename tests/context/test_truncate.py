@@ -1,5 +1,4 @@
 import pytest
-from pydantic import ValidationError
 
 from minisweagent.agents.default import DefaultAgent
 from minisweagent.context import get_context_manager
@@ -48,17 +47,9 @@ def test_truncate_triggered_by_large_observation(agent_config):
     assert agent.context.n_truncations == 1
 
 
-@pytest.mark.parametrize(
-    ("config", "exception"),
-    [
-        ({"context_class": "truncate", "context_window": 1000}, ValidationError),  # set on the model instead
-        ({"context_class": "compact", "context_window": 1000}, ValidationError),
-        ({"context_class": "does_not_exist"}, ValueError),
-    ],
-)
-def test_invalid_context_config(config, exception):
-    with pytest.raises(exception):
-        get_context_manager(config)
+def test_invalid_context_config():
+    with pytest.raises(ValueError):
+        get_context_manager({"context_class": "does_not_exist"})
 
 
 @pytest.mark.parametrize("context_class", ["truncate", "compact"])

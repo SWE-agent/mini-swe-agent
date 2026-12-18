@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 from minisweagent.context._utils import (
     N_PRESERVED_MESSAGES,
@@ -30,8 +30,6 @@ def find_truncation_start(messages: list[dict], start: int, budget_tokens: int) 
 
 
 class TruncateContextConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     threshold: float = 0.9
     """Truncate once the context reaches this fraction of the model's context window."""
     keep_ratio: float = 0.5
@@ -39,9 +37,7 @@ class TruncateContextConfig(BaseModel):
 
 
 class TruncateContext:
-    """Drop the oldest turns (keeping system prompt and task) once the context gets close to the context window.
-    Requires the model to implement `context_window`.
-    """
+    """Drop the oldest turns (keeping system prompt and task) once the context gets close to the context window."""
 
     def __init__(self, **kwargs):
         self.config = TruncateContextConfig(**kwargs)

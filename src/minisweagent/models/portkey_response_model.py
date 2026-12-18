@@ -2,7 +2,6 @@ import json
 import logging
 import os
 import time
-from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal
 
@@ -75,18 +74,14 @@ class PortkeyResponseAPIModel:
 
         self.client = Portkey(**client_kwargs)
 
-    @cached_property
+    @property
     def context_window(self) -> int:
-        """Max input tokens: `config.context_window`, else from LiteLLM's model registry (Portkey's API has none)."""
-        if self.config.context_window:
-            return self.config.context_window
-        model_name = self.config.litellm_model_name_override or self.config.model_name
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
         try:
-            if max_input_tokens := litellm.get_model_info(model_name).get("max_input_tokens"):
-                return max_input_tokens
-        except Exception:  # LiteLLM raises if the model is not in its registry
-            pass
-        raise ValueError(f"Unknown context window for {model_name!r}. Please set `model.context_window`.")
+            name = self.config.litellm_model_name_override or self.config.model_name
+            return self.config.context_window or int(litellm.get_model_info(name)["max_input_tokens"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def query_text(self, messages: list[dict]) -> dict:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""

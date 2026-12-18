@@ -70,11 +70,13 @@ class OpenRouterModel:
         """Max input tokens: `config.context_window`, else from OpenRouter's models API."""
         if self.config.context_window:
             return self.config.context_window
-        response = requests.get(f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints", timeout=60)
-        endpoints = response.json()["data"]["endpoints"] if response.ok else []
-        if endpoints:
-            return max(e.get("max_prompt_tokens") or e["context_length"] for e in endpoints)
-        raise ValueError(f"Unknown context window for {self.config.model_name!r}. Please set `model.context_window`.")
+        try:
+            response = requests.get(
+                f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints", timeout=60
+            )
+            return max(x.get("max_prompt_tokens") or x["context_length"] for x in response.json()["data"]["endpoints"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {

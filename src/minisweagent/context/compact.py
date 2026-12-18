@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 from minisweagent.context._utils import N_PRESERVED_MESSAGES, estimate_context_tokens
 
@@ -34,8 +34,6 @@ installed packages, etc.) is unchanged. Continue working on the task from where 
 
 
 class CompactContextConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
     threshold: float = 0.9
     """Compact once the context reaches this fraction of the model's context window."""
     prompt_template: str = DEFAULT_PROMPT_TEMPLATE
