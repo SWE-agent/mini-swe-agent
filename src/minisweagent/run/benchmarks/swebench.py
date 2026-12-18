@@ -11,6 +11,7 @@ import threading
 import time
 import traceback
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import typer
 from jinja2 import StrictUndefined, Template
@@ -94,6 +95,13 @@ def get_sb_environment(config: dict, instance: dict) -> Environment:
     return env
 
 
+def _write_predictions(path: Path, predictions: dict) -> None:
+    with TemporaryDirectory(dir=path.parent) as directory:
+        staging_path = Path(directory) / path.name
+        staging_path.write_text(json.dumps(predictions, indent=2))
+        staging_path.replace(path)
+
+
 def update_preds_file(output_path: Path, instance_id: str, model_name: str, result: str):
     """Update the output JSON file with results from a single instance."""
     with _OUTPUT_FILE_LOCK:
@@ -105,7 +113,7 @@ def update_preds_file(output_path: Path, instance_id: str, model_name: str, resu
             "instance_id": instance_id,
             "model_patch": result,
         }
-        output_path.write_text(json.dumps(output_data, indent=2))
+        _write_predictions(output_path, output_data)
 
 
 def remove_from_preds_file(output_path: Path, instance_id: str):
@@ -116,7 +124,7 @@ def remove_from_preds_file(output_path: Path, instance_id: str):
         output_data = json.loads(output_path.read_text())
         if instance_id in output_data:
             del output_data[instance_id]
-            output_path.write_text(json.dumps(output_data, indent=2))
+            _write_predictions(output_path, output_data)
 
 
 def process_instance(
