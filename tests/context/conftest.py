@@ -18,14 +18,14 @@ class RecordingToolcallModel(DeterministicToolcallModel):
         return super().query(messages, **kwargs)
 
 
-def make_model(commands_and_tokens: list[tuple[str, int]], context_window: int | None = 1000) -> RecordingToolcallModel:
+def make_model(commands_and_tokens: list[tuple[str, int]]) -> RecordingToolcallModel:
     outputs = []
     for i, (command, tokens) in enumerate(commands_and_tokens):
         tool_call = {"id": f"call_{i}", "type": "function", "function": {"name": "bash", "arguments": "{}"}}
         output = make_toolcall_output(None, [tool_call], [{"command": command, "tool_call_id": f"call_{i}"}])
         output["extra"]["response"] = {"usage": {"total_tokens": tokens}}
         outputs.append(output)
-    return RecordingToolcallModel(outputs=outputs, context_window=context_window)
+    return RecordingToolcallModel(outputs=outputs, context_window=1000)
 
 
 @pytest.fixture

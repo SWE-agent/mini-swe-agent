@@ -9,7 +9,7 @@ import requests
 from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
-from minisweagent.models import GLOBAL_MODEL_STATS, get_openrouter_context_window
+from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -68,7 +68,13 @@ class OpenRouterModel:
     @cached_property
     def context_window(self) -> int:
         """Max input tokens: `config.context_window`, else from OpenRouter's models API."""
-        return self.config.context_window or get_openrouter_context_window(self.config.model_name)
+        if self.config.context_window:
+            return self.config.context_window
+        response = requests.get(f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints", timeout=60)
+        endpoints = response.json()["data"]["endpoints"] if response.ok else []
+        if endpoints:
+            return max(e.get("max_prompt_tokens") or e["context_length"] for e in endpoints)
+        raise ValueError(f"Unknown context window for {self.config.model_name!r}. Please set `model.context_window`.")
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {

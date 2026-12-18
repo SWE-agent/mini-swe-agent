@@ -9,7 +9,7 @@ import requests
 from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
-from minisweagent.models import GLOBAL_MODEL_STATS, get_litellm_context_window
+from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -27,7 +27,7 @@ class RequestyModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
     context_window: int | None = None
-    """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
+    """Context window (used for context management). Looked up with Requesty's models API if not set."""
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
     format_error_template: str = "{{ error }}"
@@ -69,8 +69,13 @@ class RequestyModel:
 
     @cached_property
     def context_window(self) -> int:
-        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
-        return self.config.context_window or get_litellm_context_window(self.config.model_name)
+        """Context window: `config.context_window`, else from Requesty's models API."""
+        if self.config.context_window:
+            return self.config.context_window
+        models = requests.get("https://router.requesty.ai/v1/models", timeout=60).json()["data"]
+        if context_window := next((m.get("context_window") for m in models if m["id"] == self.config.model_name), None):
+            return context_window
+        raise ValueError(f"Unknown context window for {self.config.model_name!r}. Please set `model.context_window`.")
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {

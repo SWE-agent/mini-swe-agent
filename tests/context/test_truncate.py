@@ -6,6 +6,7 @@ from minisweagent.context import get_context_manager
 from minisweagent.context._utils import estimate_tokens
 from minisweagent.context.truncate import find_truncation_start
 from minisweagent.environments.local import LocalEnvironment
+from minisweagent.models.litellm_model import LitellmModel
 from tests.context.conftest import SUBMIT, make_model
 
 
@@ -62,8 +63,7 @@ def test_invalid_context_config(config, exception):
 
 @pytest.mark.parametrize("context_class", ["truncate", "compact"])
 def test_unknown_context_window(agent_config, context_class):
-    model = make_model([(SUBMIT, 100)], context_window=None)
+    model = LitellmModel(model_name="mswea-unknown-model")
     agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context={"context_class": context_class})
     with pytest.raises(ValueError, match="model.context_window"):
         agent.run("task")
-    assert model.queried == []

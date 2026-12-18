@@ -11,7 +11,7 @@ import litellm
 from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
-from minisweagent.models import GLOBAL_MODEL_STATS, get_litellm_context_window, get_openrouter_context_window
+from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -68,12 +68,15 @@ class LitellmModel:
 
     @cached_property
     def context_window(self) -> int:
-        """Max input tokens: `config.context_window`, else looked up for the model name."""
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
         if self.config.context_window:
             return self.config.context_window
-        if self.config.model_name.startswith("openrouter/"):
-            return get_openrouter_context_window(self.config.model_name.removeprefix("openrouter/"))
-        return get_litellm_context_window(self.config.model_name)
+        try:
+            if max_input_tokens := litellm.get_model_info(self.config.model_name).get("max_input_tokens"):
+                return max_input_tokens
+        except Exception:  # LiteLLM raises if the model is not in its registry
+            pass
+        raise ValueError(f"Unknown context window for {self.config.model_name!r}. Please set `model.context_window`.")
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         try:

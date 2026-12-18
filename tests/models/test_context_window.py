@@ -5,6 +5,7 @@ import pytest
 from minisweagent.models.extra.roulette import RouletteModel
 from minisweagent.models.litellm_model import LitellmModel
 from minisweagent.models.openrouter_model import OpenRouterModel
+from minisweagent.models.requesty_model import RequestyModel
 
 
 def test_litellm_context_window(tmp_path):
@@ -20,6 +21,7 @@ def test_litellm_context_window(tmp_path):
 
 def test_explicit_and_combined_context_window():
     assert OpenRouterModel(model_name="mswea/unknown-model", context_window=99).context_window == 99
+    assert RequestyModel(model_name="mswea/unknown-model", context_window=98).context_window == 98
     model_kwargs = [
         {"model_name": "a", "model_class": "deterministic", "outputs": [], "context_window": 300},
         {"model_name": "b", "model_class": "deterministic", "outputs": [], "context_window": 100},

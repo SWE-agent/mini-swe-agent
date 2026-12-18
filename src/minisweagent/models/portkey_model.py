@@ -10,7 +10,7 @@ import litellm
 from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
-from minisweagent.models import GLOBAL_MODEL_STATS, get_litellm_context_window
+from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -93,10 +93,16 @@ class PortkeyModel:
 
     @cached_property
     def context_window(self) -> int:
-        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
-        return self.config.context_window or get_litellm_context_window(
-            self.config.litellm_model_name_override or self.config.model_name
-        )
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry (Portkey's API has none)."""
+        if self.config.context_window:
+            return self.config.context_window
+        model_name = self.config.litellm_model_name_override or self.config.model_name
+        try:
+            if max_input_tokens := litellm.get_model_info(model_name).get("max_input_tokens"):
+                return max_input_tokens
+        except Exception:  # LiteLLM raises if the model is not in its registry
+            pass
+        raise ValueError(f"Unknown context window for {model_name!r}. Please set `model.context_window`.")
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         return self.client.chat.completions.create(

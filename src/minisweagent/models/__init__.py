@@ -111,33 +111,3 @@ def get_model_class(model_name: str, model_class: str = "") -> type:
     from minisweagent.models.litellm_model import LitellmModel
 
     return LitellmModel
-
-
-def _unknown_context_window(model_name: str) -> ValueError:
-    return ValueError(
-        f"Unknown context window for model {model_name!r}. "
-        "Please set it explicitly, e.g., with `-c model.context_window=200000`."
-    )
-
-
-def get_litellm_context_window(model_name: str) -> int:
-    """Max input tokens of `model_name` according to LiteLLM's model registry."""
-    import litellm
-
-    try:
-        if max_input_tokens := litellm.get_model_info(model_name).get("max_input_tokens"):
-            return max_input_tokens
-    except Exception:  # LiteLLM raises if the model is not in its registry
-        pass
-    raise _unknown_context_window(model_name)
-
-
-def get_openrouter_context_window(model_name: str) -> int:
-    """Max input tokens of `model_name` according to OpenRouter's models API (context length minus max output)."""
-    import requests
-
-    response = requests.get(f"https://openrouter.ai/api/v1/models/{model_name}/endpoints", timeout=60)
-    endpoints = response.json()["data"]["endpoints"] if response.ok else []
-    if not endpoints:
-        raise _unknown_context_window(model_name)
-    return max(e["context_length"] - (e.get("max_completion_tokens") or 0) for e in endpoints)
