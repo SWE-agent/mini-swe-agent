@@ -35,7 +35,7 @@ class AgentConfig(BaseModel):
     output_path: Path | None = None
     """Save the trajectory to this path."""
     context: dict = {}
-    """Context management config (see `minisweagent.context`), e.g. `{"context_class": "compact", "context_window": 200000}`."""
+    """Context management config (see `minisweagent.context`), e.g. `{"context_class": "compact"}`. The context window comes from the model (`model.context_window`)."""
 
 
 class DefaultAgent:

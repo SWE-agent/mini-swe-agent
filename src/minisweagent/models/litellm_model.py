@@ -3,6 +3,7 @@ import logging
 import os
 import time
 from collections.abc import Callable
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal
 
@@ -10,7 +11,7 @@ import litellm
 from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
-from minisweagent.models import GLOBAL_MODEL_STATS
+from minisweagent.models import GLOBAL_MODEL_STATS, get_litellm_context_window, get_openrouter_context_window
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -31,6 +32,8 @@ class LitellmModelConfig(BaseModel):
     """Additional arguments passed to the API."""
     litellm_model_registry: Path | str | None = os.getenv("LITELLM_MODEL_REGISTRY_PATH")
     """Model registry for cost tracking and model metadata. See the local model guide (https://mini-swe-agent.com/latest/models/local_models/) for more details."""
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
     cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
@@ -62,6 +65,15 @@ class LitellmModel:
         self.config = config_class(**kwargs)
         if self.config.litellm_model_registry and Path(self.config.litellm_model_registry).is_file():
             litellm.utils.register_model(json.loads(Path(self.config.litellm_model_registry).read_text()))
+
+    @cached_property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else looked up for the model name."""
+        if self.config.context_window:
+            return self.config.context_window
+        if self.config.model_name.startswith("openrouter/"):
+            return get_openrouter_context_window(self.config.model_name.removeprefix("openrouter/"))
+        return get_litellm_context_window(self.config.model_name)
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         try:

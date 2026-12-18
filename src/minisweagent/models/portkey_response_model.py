@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import time
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal
 
@@ -9,7 +10,7 @@ import litellm
 from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
-from minisweagent.models import GLOBAL_MODEL_STATS
+from minisweagent.models import GLOBAL_MODEL_STATS, get_litellm_context_window
 from minisweagent.models.utils.actions_toolcall_response import (
     BASH_TOOL_RESPONSE_API,
     finish_reason_from_responses_api,
@@ -32,6 +33,8 @@ except ImportError:
 class PortkeyResponseAPIModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
     litellm_model_registry: Path | str | None = os.getenv("LITELLM_MODEL_REGISTRY_PATH")
     litellm_model_name_override: str = ""
     cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
@@ -71,6 +74,13 @@ class PortkeyResponseAPIModel:
             client_kwargs["virtual_key"] = virtual_key
 
         self.client = Portkey(**client_kwargs)
+
+    @cached_property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
+        return self.config.context_window or get_litellm_context_window(
+            self.config.litellm_model_name_override or self.config.model_name
+        )
 
     def query_text(self, messages: list[dict]) -> dict:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""

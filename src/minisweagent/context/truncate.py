@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from minisweagent.context._utils import (
     N_PRESERVED_MESSAGES,
@@ -30,16 +30,18 @@ def find_truncation_start(messages: list[dict], start: int, budget_tokens: int) 
 
 
 class TruncateContextConfig(BaseModel):
-    context_window: int
-    """Context window of the model in tokens."""
+    model_config = ConfigDict(extra="forbid")
+
     threshold: float = 0.9
-    """Truncate once the context reaches this fraction of `context_window`."""
+    """Truncate once the context reaches this fraction of the model's context window."""
     keep_ratio: float = 0.5
-    """When truncating, keep the most recent turns that fit within this fraction of `context_window`."""
+    """When truncating, keep the most recent turns that fit within this fraction of the model's context window."""
 
 
 class TruncateContext:
-    """Drop the oldest turns (keeping system prompt and task) once the context gets close to the context window."""
+    """Drop the oldest turns (keeping system prompt and task) once the context gets close to the context window.
+    Requires the model to implement `context_window`.
+    """
 
     def __init__(self, **kwargs):
         self.config = TruncateContextConfig(**kwargs)
@@ -48,16 +50,15 @@ class TruncateContext:
         self.n_truncations = 0
 
     def __call__(self, agent) -> list[dict]:
+        context_window = agent.model.context_window
         messages = agent.messages[:N_PRESERVED_MESSAGES] + agent.messages[self.start :]
         tokens = estimate_context_tokens(messages)
-        if tokens is None or tokens < self.config.threshold * self.config.context_window:
+        if tokens is None or tokens < self.config.threshold * context_window:
             return messages
-        start = find_truncation_start(
-            agent.messages, self.start, int(self.config.keep_ratio * self.config.context_window)
-        )
+        start = find_truncation_start(agent.messages, self.start, int(self.config.keep_ratio * context_window))
         if start is None:
             return messages
-        agent.logger.info(f"Context at ~{tokens}/{self.config.context_window} tokens, truncating")
+        agent.logger.info(f"Context at ~{tokens}/{context_window} tokens, truncating")
         self.start = start
         self.n_truncations += 1
         return agent.messages[:N_PRESERVED_MESSAGES] + agent.messages[self.start :]

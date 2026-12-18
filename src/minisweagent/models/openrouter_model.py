@@ -2,13 +2,14 @@ import json
 import logging
 import os
 import time
+from functools import cached_property
 from typing import Any, Literal
 
 import requests
 from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
-from minisweagent.models import GLOBAL_MODEL_STATS
+from minisweagent.models import GLOBAL_MODEL_STATS, get_openrouter_context_window
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -25,6 +26,8 @@ logger = logging.getLogger("openrouter_model")
 class OpenRouterModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up with OpenRouter's models API if not set."""
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
     cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
@@ -61,6 +64,11 @@ class OpenRouterModel:
         self.config = OpenRouterModelConfig(**kwargs)
         self._api_url = "https://openrouter.ai/api/v1/chat/completions"
         self._api_key = os.getenv("OPENROUTER_API_KEY", "")
+
+    @cached_property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from OpenRouter's models API."""
+        return self.config.context_window or get_openrouter_context_window(self.config.model_name)
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {

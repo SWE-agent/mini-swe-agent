@@ -5,9 +5,7 @@ from tests.context.conftest import SUBMIT, make_model
 
 def test_compact(agent_config):
     model = make_model([("echo a", 100), ("echo b", 950), ("echo c", 950), (SUBMIT, 300)])
-    agent = DefaultAgent(
-        model, LocalEnvironment(), **agent_config, context={"context_class": "compact", "context_window": 1000}
-    )
+    agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context={"context_class": "compact"})
     assert agent.run("task")["exit_status"] == "Submitted"
     m = agent.messages
     assert model.query_text_inputs[0][:-1] == m[:6]

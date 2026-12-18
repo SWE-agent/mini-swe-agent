@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import time
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal
 
@@ -9,7 +10,7 @@ import litellm
 from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
-from minisweagent.models import GLOBAL_MODEL_STATS
+from minisweagent.models import GLOBAL_MODEL_STATS, get_litellm_context_window
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -33,6 +34,8 @@ except ImportError:
 class PortkeyModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
     provider: str = ""
     """The LLM provider to use (e.g., 'openai', 'anthropic', 'google').
     If not specified, will be auto-detected from model_name.
@@ -87,6 +90,13 @@ class PortkeyModel:
             client_kwargs["provider"] = self.config.provider
 
         self.client = Portkey(**client_kwargs)
+
+    @cached_property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
+        return self.config.context_window or get_litellm_context_window(
+            self.config.litellm_model_name_override or self.config.model_name
+        )
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         return self.client.chat.completions.create(
