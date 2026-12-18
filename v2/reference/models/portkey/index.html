@@ -3319,7 +3319,7 @@
             <span class="p">)</span>
             <span class="n">response_for_cost_calc</span><span class="o">.</span><span class="n">usage</span><span class="o">.</span><span class="n">prompt_tokens</span> <span class="o">=</span> <span class="n">total_tokens</span> <span class="o">-</span> <span class="n">completion_tokens</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">cost</span> <span class="o">=</span> <span class="n">litellm</span><span class="o">.</span><span class="n">cost_calculator</span><span class="o">.</span><span class="n">completion_cost</span><span class="p">(</span>
+            <span class="n">cost</span> <span class="o">=</span> <span class="n">litellm</span><span class="o">.</span><span class="n">completion_cost</span><span class="p">(</span>
                 <span class="n">response_for_cost_calc</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">litellm_model_name_override</span> <span class="ow">or</span> <span class="kc">None</span>
             <span class="p">)</span>
             <span class="k">assert</span> <span class="n">cost</span> <span class="o">&gt;=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Cost is negative: </span><span class="si">{</span><span class="n">cost</span><span class="si">}</span><span class="s2">"</span>
