@@ -6,6 +6,7 @@ import time
 from jinja2 import StrictUndefined, Template
 
 from minisweagent.exceptions import FormatError
+from minisweagent.models.utils.openai_multimodal import expand_multimodal_content
 
 # OpenRouter/OpenAI Responses API uses a flat structure (no nested "function" key)
 BASH_TOOL_RESPONSE_API = {
@@ -23,6 +24,26 @@ BASH_TOOL_RESPONSE_API = {
         "required": ["command"],
     },
 }
+
+
+def format_response_message(*, multimodal_regex: str = "", **kwargs) -> dict:
+    """Format an initial message with Responses API content types."""
+    content = kwargs.get("content", "")
+    if isinstance(content, str) and multimodal_regex:
+        content = [
+            {"type": "input_text", "text": block["text"]}
+            if block["type"] == "text"
+            else {"type": "input_image", "image_url": block["image_url"]["url"]}
+            for block in expand_multimodal_content(content, pattern=multimodal_regex)
+        ]
+    message = {
+        "type": "message",
+        "role": kwargs.get("role", "user"),
+        "content": [{"type": "input_text", "text": content}] if isinstance(content, str) else content,
+    }
+    if extra := kwargs.get("extra"):
+        message["extra"] = extra
+    return message
 
 
 def _format_error_message(error_text: str) -> dict:

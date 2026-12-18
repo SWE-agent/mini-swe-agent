@@ -16,6 +16,7 @@ from minisweagent.models.openrouter_model import (
 from minisweagent.models.utils.actions_toolcall_response import (
     BASH_TOOL_RESPONSE_API,
     finish_reason_from_responses_api,
+    format_response_message,
     format_toolcall_observation_messages,
     output_text_from_responses_api,
     parse_toolcall_actions_response,
@@ -124,14 +125,7 @@ class OpenRouterResponseModel(OpenRouterModel):
         )
 
     def format_message(self, **kwargs) -> dict:
-        role = kwargs.get("role", "user")
-        content = kwargs.get("content", "")
-        extra = kwargs.get("extra")
-        content_items = [{"type": "input_text", "text": content}] if isinstance(content, str) else content
-        msg = {"type": "message", "role": role, "content": content_items}
-        if extra:
-            msg["extra"] = extra
-        return msg
+        return format_response_message(multimodal_regex=self.config.multimodal_regex, **kwargs)
 
     def format_observation_messages(
         self, message: dict, outputs: list[dict], template_vars: dict | None = None
