@@ -54,8 +54,8 @@ class OpenRouterRateLimitError(Exception):
 
 class OpenRouterModel:
     abort_exceptions: list[type[Exception]] = [OpenRouterAuthenticationError, KeyboardInterrupt]
-    summarize_kwargs: dict[str, Any] = {"tool_choice": "none"}
-    """Extra API arguments for `summarize`. Tools stay declared (needed for tool call history), but cannot be called."""
+    query_text_kwargs: dict[str, Any] = {"tool_choice": "none"}
+    """Extra API arguments for `query_text`. Tools stay declared (needed for tool call history), but cannot be called."""
 
     def __init__(self, **kwargs):
         self.config = OpenRouterModelConfig(**kwargs)
@@ -119,11 +119,11 @@ class OpenRouterModel:
         }
         return message
 
-    def summarize(self, messages: list[dict]) -> dict:
+    def query_text(self, messages: list[dict]) -> dict:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **self.summarize_kwargs)
+                response = self._query(self._prepare_messages_for_api(messages), **self.query_text_kwargs)
                 self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])

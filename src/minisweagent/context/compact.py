@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from minisweagent.context.utils import N_PRESERVED_MESSAGES, estimate_context_tokens
+from minisweagent.context._utils import N_PRESERVED_MESSAGES, estimate_context_tokens
 
 DEFAULT_PROMPT_TEMPLATE = """\
 Your context window is almost full, so the conversation so far will be replaced by a summary that you write now.
@@ -46,7 +46,7 @@ class CompactContextConfig(BaseModel):
 
 class CompactContext:
     """Replace everything after system prompt and task with a model-written summary once the context gets full.
-    Requires the model to implement `summarize(messages) -> dict`.
+    Requires the model to implement `query_text(messages) -> dict`.
     """
 
     def __init__(self, **kwargs):
@@ -62,7 +62,7 @@ class CompactContext:
             return messages
         agent.logger.info(f"Context at ~{tokens}/{self.config.context_window} tokens, compacting")
         request = agent.model.format_message(role="user", content=agent._render_template(self.config.prompt_template))
-        response = agent.model.summarize([*messages, request])
+        response = agent.model.query_text([*messages, request])
         agent.n_calls += 1
         agent.cost += response.get("extra", {}).get("cost", 0.0)
         if not (summary := (response.get("content") or "").strip()):

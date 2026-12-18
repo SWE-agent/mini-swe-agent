@@ -32,8 +32,8 @@ class RouletteModel:
         response["model_name"] = model.config.model_name
         return response
 
-    def summarize(self, messages: list[dict]) -> dict:
-        return self.select_model().summarize(messages)
+    def query_text(self, messages: list[dict]) -> dict:
+        return self.select_model().query_text(messages)
 
     def serialize(self) -> dict:
         return {

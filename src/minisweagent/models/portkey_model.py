@@ -127,7 +127,7 @@ class PortkeyModel:
         }
         return message
 
-    def summarize(self, messages: list[dict]) -> dict:
+    def query_text(self, messages: list[dict]) -> dict:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:

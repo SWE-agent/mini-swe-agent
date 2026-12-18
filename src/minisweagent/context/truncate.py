@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from minisweagent.context.utils import (
+from minisweagent.context._utils import (
     N_PRESERVED_MESSAGES,
     estimate_context_tokens,
     estimate_tokens,

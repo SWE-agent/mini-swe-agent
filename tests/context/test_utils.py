@@ -1,6 +1,6 @@
 import pytest
 
-from minisweagent.context.utils import estimate_context_tokens, estimate_tokens, get_total_tokens
+from minisweagent.context._utils import estimate_context_tokens, estimate_tokens, get_total_tokens
 
 
 @pytest.mark.parametrize(

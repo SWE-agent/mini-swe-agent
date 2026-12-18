@@ -3,8 +3,8 @@ from pydantic import ValidationError
 
 from minisweagent.agents.default import DefaultAgent
 from minisweagent.context import get_context_manager
+from minisweagent.context._utils import estimate_tokens
 from minisweagent.context.truncate import find_truncation_start
-from minisweagent.context.utils import estimate_tokens
 from minisweagent.environments.local import LocalEnvironment
 from tests.context.conftest import SUBMIT, make_model
 

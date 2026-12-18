@@ -10,12 +10,12 @@ def test_compact(agent_config):
     )
     assert agent.run("task")["exit_status"] == "Submitted"
     m = agent.messages
-    assert model.summarize_inputs[0][:-1] == m[:6]
-    assert "summary" in model.summarize_inputs[0][-1]["content"]
+    assert model.query_text_inputs[0][:-1] == m[:6]
+    assert "summary" in model.query_text_inputs[0][-1]["content"]
     assert m[6]["extra"]["compaction"]["replaced_messages"] == [2, 6]
     assert "Summary of the work so far." in m[6]["content"]
     assert model.queried[2] == m[:2] + [m[6]]
-    assert model.summarize_inputs[1][:-1] == m[:2] + m[6:9]  # second compaction starts from the first summary
+    assert model.query_text_inputs[1][:-1] == m[:2] + m[6:9]  # second compaction starts from the first summary
     assert m[9]["extra"]["compaction"]["replaced_messages"] == [6, 9]
     assert model.queried[3] == m[:2] + [m[9]]
     assert agent.serialize()["info"]["context"] == {"start": 9, "n_compactions": 2}
