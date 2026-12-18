@@ -19,7 +19,7 @@ from textual.command import DiscoveryHit, Hit, Hits, Provider
 from textual.containers import Container, Vertical, VerticalScroll
 from textual.widgets import Footer, Header, Static
 
-from minisweagent.models.utils.content_string import get_content_string
+from minisweagent.models.utils.content_string import get_content_string, get_message_role
 
 
 def _messages_to_steps(messages: list[dict]) -> list[list[dict]]:
@@ -206,7 +206,7 @@ class TrajectoryInspector(App):
             content_str = get_content_string(message)
             message_container = Vertical(classes="message-container")
             container.mount(message_container)
-            role = message.get("role") or message.get("type") or "unknown"
+            role = get_message_role(message)
             message_container.mount(Static(role.upper(), classes="message-header"))
             clean_str = content_str.replace("\x00", "")
             message_container.mount(Static(Text.from_ansi(clean_str, no_wrap=False), classes="message-content"))
