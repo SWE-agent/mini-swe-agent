@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from minisweagent.exceptions import Submitted
 from minisweagent.utils.serialize import recursive_merge
@@ -26,7 +26,7 @@ class SingularityEnvironmentConfig(BaseModel):
     """Timeout for executing commands in the container."""
     executable: str = os.getenv("MSWEA_SINGULARITY_EXECUTABLE", "singularity")
     """Path to the singularity executable."""
-    sandbox_build_retries: int = 3
+    sandbox_build_retries: int = Field(default=3, ge=1)
     """Number of retries for building the sandbox if an error occurs."""
     global_args: list[str] = ["--quiet"]
     """Global arguments passed before the subcommand (e.g., --quiet, --debug)."""
@@ -132,7 +132,8 @@ class SingularityEnvironment:
             )
 
     def cleanup(self):
-        shutil.rmtree(self.sandbox_dir, ignore_errors=True)
+        if sandbox_dir := getattr(self, "sandbox_dir", None):
+            shutil.rmtree(sandbox_dir, ignore_errors=True)
 
     def __del__(self):
         """Cleanup sandbox when object is destroyed."""
