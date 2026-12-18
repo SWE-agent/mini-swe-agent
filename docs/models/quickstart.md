@@ -97,7 +97,7 @@ There are several ways to set your API keys:
     openai/gpt-5.4
     openai/gpt-5.4-mini
     gemini/gemini-2.5-pro
-    deepseek/deepseek-chat
+    deepseek/deepseek-flash
     ```
 
     ??? note "List of all supported models"
@@ -110,6 +110,14 @@ There are several ways to set your API keys:
         ```
 
 To find the corresponding API key, check the previous section.
+
+### DeepSeek setup
+
+1. Create an API key in the [DeepSeek platform](https://platform.deepseek.com/api_keys).
+2. Run `mini-extra config setup`. Enter `deepseek/deepseek-flash` as the default model, `DEEPSEEK_API_KEY` as the key name, and your key as the value.
+3. Run `mini -m deepseek/deepseek-flash` to start with DeepSeek Flash.
+
+`deepseek/` is the LiteLLM provider prefix; the [DeepSeek API model name](https://api-docs.deepseek.com/) is `deepseek-flash`.
 
 ## Extra model settings
 
@@ -234,13 +242,11 @@ Here are more examples of how to configure specific models:
         model_class: portkey
     ```
 
-=== "Deepseek"
+=== "DeepSeek"
 
     ```yaml
     model:
-        model_name: "deepseek/deepseek-reasoner"
-        model_kwargs:
-            temperature: 0.0
+        model_name: "deepseek/deepseek-flash"
     ```
 
 === "Minimax (Openrouter)"
