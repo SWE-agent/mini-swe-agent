@@ -8,7 +8,7 @@ This file provides:
   unless you want the static type checking.
 """
 
-__version__ = "3.0.0"
+__version__ = "3.1.0"
 
 import os
 from pathlib import Path
