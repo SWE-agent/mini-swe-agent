@@ -112,6 +112,8 @@ class DeterministicModelConfig(BaseModel):
     """Regex to extract multimodal content. Empty string disables multimodal processing."""
     query_text_output: str = "Summary of the work so far."
     """Text returned by `query_text` (e.g., used for context compaction)."""
+    context_window: int = 1_000_000
+    """Max input tokens (used for context management)."""
 
 
 class DeterministicModel:
@@ -120,6 +122,10 @@ class DeterministicModel:
         self.config = DeterministicModelConfig(**kwargs)
         self.current_index = -1
         self.query_text_inputs: list[list[dict]] = []
+
+    @property
+    def context_window(self) -> int:
+        return self.config.context_window
 
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         self.current_index += 1
@@ -174,6 +180,8 @@ class DeterministicToolcallModelConfig(BaseModel):
     """Regex to extract multimodal content. Empty string disables multimodal processing."""
     query_text_output: str = "Summary of the work so far."
     """Text returned by `query_text` (e.g., used for context compaction)."""
+    context_window: int = 1_000_000
+    """Max input tokens (used for context management)."""
 
 
 class DeterministicToolcallModel:
@@ -182,6 +190,10 @@ class DeterministicToolcallModel:
         self.config = DeterministicToolcallModelConfig(**kwargs)
         self.current_index = -1
         self.query_text_inputs: list[list[dict]] = []
+
+    @property
+    def context_window(self) -> int:
+        return self.config.context_window
 
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         self.current_index += 1
@@ -236,6 +248,8 @@ class DeterministicResponseAPIToolcallModelConfig(BaseModel):
     """Template used to render the observation after executing an action."""
     multimodal_regex: str = ""
     """Regex to extract multimodal content. Empty string disables multimodal processing."""
+    context_window: int = 1_000_000
+    """Max input tokens (used for context management)."""
 
 
 class DeterministicResponseAPIToolcallModel:
@@ -245,6 +259,10 @@ class DeterministicResponseAPIToolcallModel:
         """Initialize with a list of Response API output messages to return in sequence."""
         self.config = DeterministicResponseAPIToolcallModelConfig(**kwargs)
         self.current_index = -1
+
+    @property
+    def context_window(self) -> int:
+        return self.config.context_window
 
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
         self.current_index += 1

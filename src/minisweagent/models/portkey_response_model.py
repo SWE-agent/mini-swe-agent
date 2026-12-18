@@ -32,6 +32,8 @@ except ImportError:
 class PortkeyResponseAPIModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
     litellm_model_registry: Path | str | None = os.getenv("LITELLM_MODEL_REGISTRY_PATH")
     litellm_model_name_override: str = ""
     cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
@@ -71,6 +73,15 @@ class PortkeyResponseAPIModel:
             client_kwargs["virtual_key"] = virtual_key
 
         self.client = Portkey(**client_kwargs)
+
+    @property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
+        try:
+            name = self.config.litellm_model_name_override or self.config.model_name
+            return self.config.context_window or int(litellm.get_model_info(name)["max_input_tokens"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def query_text(self, messages: list[dict]) -> dict:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""

@@ -19,6 +19,11 @@ class RouletteModel:
         self.models = [get_model(config=config) for config in self.config.model_kwargs]
         self._n_calls = 0
 
+    @property
+    def context_window(self) -> int:
+        """Smallest context window of all models."""
+        return min(model.context_window for model in self.models)
+
     def get_template_vars(self, **kwargs) -> dict:
         return self.config.model_dump()
 

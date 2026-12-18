@@ -25,7 +25,7 @@ def make_model(commands_and_tokens: list[tuple[str, int]]) -> RecordingToolcallM
         output = make_toolcall_output(None, [tool_call], [{"command": command, "tool_call_id": f"call_{i}"}])
         output["extra"]["response"] = {"usage": {"total_tokens": tokens}}
         outputs.append(output)
-    return RecordingToolcallModel(outputs=outputs)
+    return RecordingToolcallModel(outputs=outputs, context_window=1000)
 
 
 @pytest.fixture

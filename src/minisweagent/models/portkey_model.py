@@ -33,6 +33,8 @@ except ImportError:
 class PortkeyModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
     provider: str = ""
     """The LLM provider to use (e.g., 'openai', 'anthropic', 'google').
     If not specified, will be auto-detected from model_name.
@@ -87,6 +89,15 @@ class PortkeyModel:
             client_kwargs["provider"] = self.config.provider
 
         self.client = Portkey(**client_kwargs)
+
+    @property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
+        try:
+            name = self.config.litellm_model_name_override or self.config.model_name
+            return self.config.context_window or int(litellm.get_model_info(name)["max_input_tokens"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         return self.client.chat.completions.create(

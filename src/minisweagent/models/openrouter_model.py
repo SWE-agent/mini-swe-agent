@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import time
+from functools import cached_property
 from typing import Any, Literal
 
 import requests
@@ -25,6 +26,8 @@ logger = logging.getLogger("openrouter_model")
 class OpenRouterModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up with OpenRouter's models API if not set."""
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
     cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
@@ -61,6 +64,19 @@ class OpenRouterModel:
         self.config = OpenRouterModelConfig(**kwargs)
         self._api_url = "https://openrouter.ai/api/v1/chat/completions"
         self._api_key = os.getenv("OPENROUTER_API_KEY", "")
+
+    @cached_property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from OpenRouter's models API."""
+        if self.config.context_window:
+            return self.config.context_window
+        try:
+            response = requests.get(
+                f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints", timeout=60
+            )
+            return max(x.get("max_prompt_tokens") or x["context_length"] for x in response.json()["data"]["endpoints"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {

@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import time
+from functools import cached_property
 from typing import Any, Literal
 
 import requests
@@ -25,6 +26,8 @@ logger = logging.getLogger("requesty_model")
 class RequestyModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Context window (used for context management). Looked up with Requesty's models API if not set."""
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
     format_error_template: str = "{{ error }}"
@@ -63,6 +66,17 @@ class RequestyModel:
         self.config = RequestyModelConfig(**kwargs)
         self._api_url = "https://router.requesty.ai/v1/chat/completions"
         self._api_key = os.getenv("REQUESTY_API_KEY", "")
+
+    @cached_property
+    def context_window(self) -> int:
+        """Context window: `config.context_window`, else from Requesty's models API."""
+        if self.config.context_window:
+            return self.config.context_window
+        try:
+            models = requests.get("https://router.requesty.ai/v1/models", timeout=60).json()["data"]
+            return int(next(m["context_window"] for m in models if m["id"] == self.config.model_name))
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {

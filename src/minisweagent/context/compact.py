@@ -34,10 +34,8 @@ installed packages, etc.) is unchanged. Continue working on the task from where 
 
 
 class CompactContextConfig(BaseModel):
-    context_window: int
-    """Context window of the model in tokens."""
     threshold: float = 0.9
-    """Compact once the context reaches this fraction of `context_window`."""
+    """Compact once the context reaches this fraction of the model's context window."""
     prompt_template: str = DEFAULT_PROMPT_TEMPLATE
     """Template for the message asking the model to summarize the conversation so far."""
     summary_template: str = DEFAULT_SUMMARY_TEMPLATE
@@ -46,7 +44,7 @@ class CompactContextConfig(BaseModel):
 
 class CompactContext:
     """Replace everything after system prompt and task with a model-written summary once the context gets full.
-    Requires the model to implement `query_text(messages) -> dict`.
+    Requires the model to implement `context_window` and `query_text(messages) -> dict`.
     """
 
     def __init__(self, **kwargs):
@@ -56,11 +54,12 @@ class CompactContext:
         self.n_compactions = 0
 
     def __call__(self, agent) -> list[dict]:
+        context_window = agent.model.context_window
         messages = agent.messages[:N_PRESERVED_MESSAGES] + agent.messages[self.start :]
         tokens = estimate_context_tokens(messages)
-        if tokens is None or tokens < self.config.threshold * self.config.context_window:
+        if tokens is None or tokens < self.config.threshold * context_window:
             return messages
-        agent.logger.info(f"Context at ~{tokens}/{self.config.context_window} tokens, compacting")
+        agent.logger.info(f"Context at ~{tokens}/{context_window} tokens, compacting")
         request = agent.model.format_message(role="user", content=agent._render_template(self.config.prompt_template))
         response = agent.model.query_text([*messages, request])
         agent.n_calls += 1

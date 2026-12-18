@@ -1,11 +1,11 @@
 import pytest
-from pydantic import ValidationError
 
 from minisweagent.agents.default import DefaultAgent
 from minisweagent.context import get_context_manager
 from minisweagent.context._utils import estimate_tokens
 from minisweagent.context.truncate import find_truncation_start
 from minisweagent.environments.local import LocalEnvironment
+from minisweagent.models.litellm_model import LitellmModel
 from tests.context.conftest import SUBMIT, make_model
 
 
@@ -26,7 +26,7 @@ def test_find_truncation_start():
 
 def test_truncate(agent_config):
     model = make_model([("echo a", 100), ("echo b", 950), ("echo c", 200), (SUBMIT, 300)])
-    context = {"context_class": "truncate", "context_window": 1000, "keep_ratio": 0.01}
+    context = {"context_class": "truncate", "keep_ratio": 0.01}
     agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context=context)
     assert agent.run("task")["exit_status"] == "Submitted"
     m = agent.messages
@@ -40,21 +40,21 @@ def test_truncate(agent_config):
 def test_truncate_triggered_by_large_observation(agent_config):
     """The last call was below the threshold, but the observation since then pushes the context over it."""
     model = make_model([("echo a", 100), ("head -c 4000 /dev/zero | tr '\\0' x", 500), (SUBMIT, 300)])
-    context = {"context_class": "truncate", "context_window": 1000, "keep_ratio": 0.01}
+    context = {"context_class": "truncate", "keep_ratio": 0.01}
     agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context=context)
     assert agent.run("task")["exit_status"] == "Submitted"
     assert model.queried[2] == agent.messages[:2] + agent.messages[4:6]
     assert agent.context.n_truncations == 1
 
 
-@pytest.mark.parametrize(
-    ("config", "exception"),
-    [
-        ({"context_class": "truncate"}, ValidationError),  # context_window is required
-        ({"context_class": "compact"}, ValidationError),
-        ({"context_class": "does_not_exist"}, ValueError),
-    ],
-)
-def test_invalid_context_config(config, exception):
-    with pytest.raises(exception):
-        get_context_manager(config)
+def test_invalid_context_config():
+    with pytest.raises(ValueError):
+        get_context_manager({"context_class": "does_not_exist"})
+
+
+@pytest.mark.parametrize("context_class", ["truncate", "compact"])
+def test_unknown_context_window(agent_config, context_class):
+    model = LitellmModel(model_name="mswea-unknown-model")
+    agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context={"context_class": context_class})
+    with pytest.raises(ValueError, match="model.context_window"):
+        agent.run("task")
