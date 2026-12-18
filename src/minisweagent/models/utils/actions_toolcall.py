@@ -54,12 +54,13 @@ def parse_toolcall_actions(
     for tool_call in tool_calls:
         error_msg = ""
         args = {}
+        function = getattr(tool_call, "function", None)
         try:
-            args = json.loads(tool_call.function.arguments)
+            args = json.loads(getattr(function, "arguments", None))
         except Exception as e:
             error_msg = f"Error parsing tool call arguments: {e}."
-        if tool_call.function.name != "bash":
-            error_msg += f"Unknown tool '{tool_call.function.name}'."
+        if (name := getattr(function, "name", None)) != "bash":
+            error_msg += f"Unknown tool '{name}'."
         if not isinstance(args, dict) or "command" not in args:
             error_msg += "Missing 'command' argument in bash tool call."
         if error_msg:
