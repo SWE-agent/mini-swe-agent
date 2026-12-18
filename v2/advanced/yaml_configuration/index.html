@@ -1094,6 +1094,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#context-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context management
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#prompt-templates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2688,6 +2699,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#context-management" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context management
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#prompt-templates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2963,6 +2985,16 @@
 You can find the full list of options in the <a href="../../reference/agents/default/">API reference</a>.</p>
 <p>To use a different agent class, you can set the <code>agent_class</code> key to the name of the agent class you want to use
 or even to an import path (to use your own custom agent class even if it is not yet part of the mini-SWE-agent package).</p>
+<h3 id="context-management">Context management</h3>
+<p>By default, the agent compacts the conversation once it reaches 90% of the model's context window:
+it asks the model to summarize the work so far and continues from that summary.
+The context window comes from the model (see <a href="../../models/troubleshooting/#unknown-context-window">here</a> if it is unknown).
+You can change this with the <code>context</code> key:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">agent</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">context</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">context_class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">compact</span><span class="w">  </span><span class="c1"># default. Alternatives: truncate (drop the oldest turns), full (always send everything)</span>
+<span class="w">    </span><span class="nt">threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.9</span>
+</code></pre></div>
 <h3 id="prompt-templates">Prompt templates</h3>
 <p>We use <a href="https://jinja.palletsprojects.com/">Jinja2</a> to render templates (e.g., the instance template).</p>
 <p>TL;DR: You include variables with double (!) curly braces, e.g. <code>{{task}}</code> to include the task that was given to the agent.</p>

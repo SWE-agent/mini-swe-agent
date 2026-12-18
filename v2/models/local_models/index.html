@@ -3166,6 +3166,7 @@ There are two ways to do this with <code>litellm</code>:</p>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
+<p>Also add <code>max_input_tokens</code> to your entry, so that mini-SWE-agent knows when to compact the conversation (or set <code>model.context_window</code> directly).</p>
 <div class="admonition warning">
 <p class="admonition-title">Model names</p>
 <p>Model names are case sensitive. Please make sure you have an exact match.</p>

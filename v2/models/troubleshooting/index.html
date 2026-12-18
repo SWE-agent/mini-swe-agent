@@ -995,6 +995,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unknown-context-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unknown context window
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2704,6 +2715,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unknown-context-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unknown context window
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2822,6 +2844,13 @@ Add it here - https://github.com/BerriAI/litellm/blob/main/model_prices_and_cont
 <p><code>litellm</code> doesn't know about the cost of your model.
 Take a look at the model registry section of the <a href="../local_models/">local models</a> guide to add it.</p>
 <p>Another common mistake is to not include any or the correct provider in the model name (e.g., <code>gemini-2.0-flash</code> instead of <code>gemini/gemini-2.0-flash</code>).</p>
+<h3 id="unknown-context-window">Unknown context window</h3>
+<div class="highlight"><pre><span></span><code>ValueError: Please set `model.context_window`.
+</code></pre></div>
+<p>mini-SWE-agent compacts the conversation before it gets too long for the model, so it needs to know the model's context window.
+It looks it up (LiteLLM's model registry, OpenRouter's and Requesty's model APIs), but not every model is listed (e.g., local models).
+Either set it explicitly (e.g., <code>-c model.context_window=128000</code>), add <code>max_input_tokens</code> to your <a href="../local_models/">model registry</a> entry,
+or turn off compaction with <code>-c agent.context.context_class=full</code>.</p>
 <h2 id="temperature-not-supported">Temperature not supported</h2>
 <p>Some models (like <code>o1</code>, <code>o3</code>, <code>GPT-5</code> etc.) do not support temperature. The default config no longer specifies a temperature value, so this should work out of the box now.</p>
 <h2 id="portkey">Portkey</h2>
