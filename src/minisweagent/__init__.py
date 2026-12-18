@@ -45,6 +45,9 @@ class Model(Protocol):
 
     config: Any
 
+    @property
+    def context_window(self) -> int: ...
+
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict: ...
 
     def format_message(self, **kwargs) -> dict: ...
