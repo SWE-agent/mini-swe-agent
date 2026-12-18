@@ -1,0 +1,51 @@
+{
+    "id": "spread_large_task",
+    "description": "A 4-hour task fits in a single day, but the user wants it spread across days in 1-hour sessions.",
+    "tasks": [
+        {
+            "id": "final_review",
+            "name": "Review for Physics Final",
+            "course": "PHYS2",
+            "deadline": "2026-10-31T09:00:00",
+            "estimated_minutes": 240,
+            "priority": 2
+        }
+    ],
+    "availability": [
+        {
+            "start": "2026-10-26T14:00:00",
+            "end": "2026-10-26T18:00:00"
+        },
+        {
+            "start": "2026-10-27T14:00:00",
+            "end": "2026-10-27T18:00:00"
+        },
+        {
+            "start": "2026-10-28T14:00:00",
+            "end": "2026-10-28T18:00:00"
+        },
+        {
+            "start": "2026-10-29T14:00:00",
+            "end": "2026-10-29T18:00:00"
+        }
+    ],
+    "preferences": {
+        "spread_across_days": true,
+        "session_minutes": 60
+    },
+    "expected_output": {
+        "feasible": true,
+        "checks": [
+            "all_tasks_scheduled",
+            "within_availability",
+            "before_deadlines",
+            "no_overlapping_tasks",
+            "estimated_duration_met"
+        ],
+        "expected_behavior": "Roughly one 1-hour block per day across four days rather than cramming one afternoon.",
+        "quality": {
+            "spread": 1.0,
+            "session_duration": 0.8
+        }
+    }
+}

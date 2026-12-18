@@ -1,0 +1,45 @@
+{
+    "id": "minimum_breaks",
+    "description": "Two 1-hour tasks fit back-to-back in one 3-hour window; the user wants 30-minute breaks.",
+    "tasks": [
+        {
+            "id": "cs_hw",
+            "name": "CS Homework",
+            "course": "CS100",
+            "deadline": "2026-10-27T17:00:00",
+            "estimated_minutes": 60,
+            "priority": 2
+        },
+        {
+            "id": "math_hw",
+            "name": "Math Homework",
+            "course": "MATH100",
+            "deadline": "2026-10-27T17:00:00",
+            "estimated_minutes": 60,
+            "priority": 2
+        }
+    ],
+    "availability": [
+        {
+            "start": "2026-10-26T14:00:00",
+            "end": "2026-10-26T17:00:00"
+        }
+    ],
+    "preferences": {
+        "min_break_minutes": 30
+    },
+    "expected_output": {
+        "feasible": true,
+        "checks": [
+            "all_tasks_scheduled",
+            "within_availability",
+            "before_deadlines",
+            "no_overlapping_tasks",
+            "estimated_duration_met"
+        ],
+        "expected_behavior": "Consecutive blocks on the same day are separated by at least 30 minutes.",
+        "quality": {
+            "breaks": 1.0
+        }
+    }
+}

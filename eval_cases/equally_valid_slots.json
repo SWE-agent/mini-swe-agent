@@ -1,0 +1,44 @@
+{
+    "id": "equally_valid_slots",
+    "description": "A 1-hour task with three identical 1-hour slots; any single slot is acceptable.",
+    "tasks": [
+        {
+            "id": "reading",
+            "name": "Weekly Reading",
+            "course": "ENGL1",
+            "deadline": "2026-10-30T17:00:00",
+            "estimated_minutes": 60,
+            "priority": 2
+        }
+    ],
+    "availability": [
+        {
+            "start": "2026-10-26T14:00:00",
+            "end": "2026-10-26T15:00:00"
+        },
+        {
+            "start": "2026-10-27T14:00:00",
+            "end": "2026-10-27T15:00:00"
+        },
+        {
+            "start": "2026-10-28T14:00:00",
+            "end": "2026-10-28T15:00:00"
+        }
+    ],
+    "preferences": {},
+    "expected_output": {
+        "feasible": true,
+        "checks": [
+            "all_tasks_scheduled",
+            "within_availability",
+            "before_deadlines",
+            "no_overlapping_tasks",
+            "estimated_duration_met"
+        ],
+        "expected_behavior": "Any one slot is used in full; the task is not fragmented into short pieces or pushed against the deadline.",
+        "quality": {
+            "fragmentation": 1.0,
+            "deadline_buffer": 1.0
+        }
+    }
+}

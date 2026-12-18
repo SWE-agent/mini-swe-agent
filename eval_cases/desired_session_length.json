@@ -1,0 +1,41 @@
+{
+    "id": "desired_session_length",
+    "description": "Long afternoon windows could fit one 3-hour block, but the user wants 1-hour sessions.",
+    "tasks": [
+        {
+            "id": "chem_lab",
+            "name": "Chem Lab Report",
+            "course": "CHEM1",
+            "deadline": "2026-10-29T17:00:00",
+            "estimated_minutes": 180,
+            "priority": 2
+        }
+    ],
+    "availability": [
+        {
+            "start": "2026-10-26T13:00:00",
+            "end": "2026-10-26T17:00:00"
+        },
+        {
+            "start": "2026-10-27T13:00:00",
+            "end": "2026-10-27T17:00:00"
+        }
+    ],
+    "preferences": {
+        "session_minutes": 60
+    },
+    "expected_output": {
+        "feasible": true,
+        "checks": [
+            "all_tasks_scheduled",
+            "within_availability",
+            "before_deadlines",
+            "no_overlapping_tasks",
+            "estimated_duration_met"
+        ],
+        "expected_behavior": "Work is split into blocks of roughly 60 minutes instead of one long block.",
+        "quality": {
+            "session_duration": 0.8
+        }
+    }
+}
