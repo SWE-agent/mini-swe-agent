@@ -25,6 +25,8 @@ class OpenRouterTextbasedModelConfig(OpenRouterModelConfig):
 
 
 class OpenRouterTextbasedModel(OpenRouterModel):
+    summarize_kwargs = {}
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.config = OpenRouterTextbasedModelConfig(**kwargs)

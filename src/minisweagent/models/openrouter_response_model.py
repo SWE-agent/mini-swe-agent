@@ -41,6 +41,9 @@ class OpenRouterResponseModel(OpenRouterModel):
         self.config = OpenRouterResponseModelConfig(**kwargs)
         self._api_url = "https://openrouter.ai/api/v1/responses"
 
+    def summarize(self, messages: list[dict]) -> dict:
+        raise NotImplementedError("Context compaction is not supported for the responses API yet")
+
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {
             "Authorization": f"Bearer {self._api_key}",

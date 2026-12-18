@@ -71,6 +71,9 @@ class PortkeyResponseAPIModel:
 
         self.client = Portkey(**client_kwargs)
 
+    def summarize(self, messages: list[dict]) -> dict:
+        raise NotImplementedError("Context compaction is not supported for the responses API yet")
+
     def _query(self, messages: list[dict[str, str]], **kwargs):
         return self.client.responses.create(
             model=self.config.model_name,
