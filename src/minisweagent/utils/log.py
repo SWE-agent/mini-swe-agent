@@ -20,6 +20,11 @@ def _setup_root_logger() -> None:
 
 def add_file_handler(path: Path | str, level: int = logging.DEBUG, *, print_path: bool = True) -> None:
     logger = logging.getLogger("minisweagent")
+    path = Path(path).resolve()
+    for handler in logger.handlers:
+        if isinstance(handler, logging.FileHandler) and Path(handler.baseFilename).resolve() == path:
+            handler.setLevel(level)
+            return
     handler = logging.FileHandler(path)
     handler.setLevel(level)
     formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
