@@ -92,6 +92,9 @@ class DefaultAgent:
     def run(self, task: str = "", **kwargs) -> dict:
         """Run step() until agent is finished. Returns dictionary with exit_status, submission keys."""
         self.extra_template_vars |= {"task": task, **kwargs}
+        if self.messages:
+            # Compaction and truncation offsets refer to the previous message list.
+            self.context = get_context_manager(self.config.context)
         self.messages = []
         self.add_messages(
             self.model.format_message(role="system", content=self._render_template(self.config.system_template)),

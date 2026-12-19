@@ -58,3 +58,15 @@ def test_unknown_context_window(agent_config, context_class):
     agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context={"context_class": context_class})
     with pytest.raises(ValueError, match="model.context_window"):
         agent.run("task")
+
+
+@pytest.mark.parametrize(("context", "first_start"), [({}, 6), ({"context_class": "truncate", "keep_ratio": 0.01}, 4)])
+def test_new_run_keeps_its_own_turns(agent_config, context, first_start):
+    model = make_model([("echo a", 100), ("echo b", 950), (SUBMIT, 100), ("echo new", 100), (SUBMIT, 100)])
+    agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context=context)
+    assert agent.run("first")["exit_status"] == "Submitted"
+    assert agent.context.start == first_start
+
+    assert agent.run("second")["exit_status"] == "Submitted"
+    assert model.queried[-1] == agent.messages[:4]
+    assert agent.context.start == 2
