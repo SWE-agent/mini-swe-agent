@@ -58,3 +58,26 @@ def test_set_cache_control_offset_deprecated():
 
     assert result_with_offset == expected_output
     assert result_without_offset == expected_output
+
+
+def test_set_cache_control_multipart_content():
+    # Multimodal expansion produces text plus image parts in one message.
+    input_messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "look at this", "cache_control": {"type": "ephemeral"}},
+                {"type": "image_url", "image_url": {"url": "data:image/png;base64,abc"}},
+            ],
+        },
+        {"role": "assistant", "content": "ok"},
+    ]
+    result = set_cache_control(input_messages)
+    # The stale mark on the multi-part message is cleared, not an assertion error.
+    assert "cache_control" not in result[0]["content"][0]
+    assert result[1]["content"][0]["cache_control"] == {"type": "ephemeral"}
+
+    # When the multi-part message is last, the mark goes on its final part.
+    result = set_cache_control(list(reversed(input_messages)))
+    assert "cache_control" not in result[1]["content"][0]
+    assert result[1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
