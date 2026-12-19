@@ -38,17 +38,19 @@ def test_truncate(agent_config):
 
 
 def test_truncate_reserves_space_for_system_and_task():
-    """Both turns fit the history budget alone, but sending both with the prompts exceeds the window."""
-    model = make_model([("echo a", 800), ("printf '%0720d' 0", 850), (SUBMIT, 300)])
+    """All three turns fit in 850 tokens alone, but only two fit alongside the system prompt and task."""
+    turns = [("printf '%0560d' 0", tokens) for tokens in (450, 650, 850)]
+    model = make_model([*turns, (SUBMIT, 300)])
     agent = DefaultAgent(
         model,
         LocalEnvironment(),
-        system_template="s" * 1400,
+        system_template="s" * 800,
         instance_template="{{ task }}",
-        context={"context_class": "truncate"},
+        context={"context_class": "truncate", "keep_ratio": 0.85},
+        cost_limit=4,
     )
-    assert agent.run("t" * 1400)["exit_status"] == "Submitted"
-    assert model.queried[2] == agent.messages[:2] + agent.messages[4:6]
+    assert agent.run("t" * 800)["exit_status"] == "Submitted"
+    assert model.queried[3] == agent.messages[:2] + agent.messages[4:8]
 
 
 def test_truncate_triggered_by_large_observation(agent_config):
