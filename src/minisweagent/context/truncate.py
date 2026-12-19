@@ -33,7 +33,7 @@ class TruncateContextConfig(BaseModel):
     threshold: float = 0.9
     """Truncate once the context reaches this fraction of the model's context window."""
     keep_ratio: float = 0.5
-    """When truncating, keep the most recent turns that fit within this fraction of the model's context window."""
+    """Target fraction of the context window to keep, including the system prompt and task. Always keep the latest turn."""
 
 
 class TruncateContext:
@@ -51,7 +51,9 @@ class TruncateContext:
         tokens = estimate_context_tokens(messages)
         if tokens is None or tokens < self.config.threshold * context_window:
             return messages
-        start = find_truncation_start(agent.messages, self.start, int(self.config.keep_ratio * context_window))
+        preserved_tokens = sum(estimate_tokens(m) for m in messages[:N_PRESERVED_MESSAGES])
+        budget = max(0, int(self.config.keep_ratio * context_window) - preserved_tokens)
+        start = find_truncation_start(agent.messages, self.start, budget)
         if start is None:
             return messages
         agent.logger.info(f"Context at ~{tokens}/{context_window} tokens, truncating")
