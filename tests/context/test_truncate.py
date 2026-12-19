@@ -37,6 +37,22 @@ def test_truncate(agent_config):
     assert agent.serialize()["info"]["context"] == {"start": 4, "n_truncations": 1}
 
 
+def test_truncate_reserves_space_for_system_and_task():
+    """All three turns fit in 850 tokens alone, but only two fit alongside the system prompt and task."""
+    turns = [("printf '%0560d' 0", tokens) for tokens in (450, 650, 850)]
+    model = make_model([*turns, (SUBMIT, 300)])
+    agent = DefaultAgent(
+        model,
+        LocalEnvironment(),
+        system_template="s" * 800,
+        instance_template="{{ task }}",
+        context={"context_class": "truncate", "keep_ratio": 0.85},
+        cost_limit=4,
+    )
+    assert agent.run("t" * 800)["exit_status"] == "Submitted"
+    assert model.queried[3] == agent.messages[:2] + agent.messages[4:8]
+
+
 def test_truncate_triggered_by_large_observation(agent_config):
     """The last call was below the threshold, but the observation since then pushes the context over it."""
     model = make_model([("echo a", 100), ("head -c 4000 /dev/zero | tr '\\0' x", 500), (SUBMIT, 300)])
