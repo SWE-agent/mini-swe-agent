@@ -18,15 +18,16 @@ def _get_content_text(entry: dict) -> str | None:
 
 def _clear_cache_control(entry: dict) -> None:
     if isinstance(entry["content"], list):
-        assert len(entry["content"]) == 1, "Expected single message in content"
-        entry["content"][0].pop("cache_control", None)
+        for part in entry["content"]:
+            if isinstance(part, dict):
+                part.pop("cache_control", None)
     # Note: entry["content"] can be None for assistant messages with only tool_use
     entry.pop("cache_control", None)
 
 
 def _set_cache_control(entry: dict) -> None:
-    # Handle None content (e.g., assistant messages with only tool_use)
-    if entry["content"] is None:
+    # Handle None or empty content (e.g., assistant messages with only tool_use)
+    if entry["content"] is None or entry["content"] == []:
         entry["cache_control"] = {"type": "ephemeral"}
         return
 
@@ -39,10 +40,12 @@ def _set_cache_control(entry: dict) -> None:
             }
         ]
     else:
-        entry["content"][0]["cache_control"] = {"type": "ephemeral"}
+        # Mark the last content part so multi-part (e.g. multimodal)
+        # messages cache everything up to the end of the message.
+        entry["content"][-1]["cache_control"] = {"type": "ephemeral"}
     if entry["role"] == "tool":
         # Workaround for weird bug
-        entry["content"][0].pop("cache_control", None)
+        entry["content"][-1].pop("cache_control", None)
         entry["cache_control"] = {"type": "ephemeral"}
 
 
