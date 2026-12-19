@@ -131,8 +131,7 @@ class DefaultAgent:
         """Query the LM, execute actions."""
         return self.execute_actions(self.query())
 
-    def query(self) -> dict:
-        """Query the model and return model messages. Override to add hooks."""
+    def _check_limits(self) -> None:
         if 0 < self.config.step_limit <= self.n_calls or 0 < self.config.cost_limit <= self.cost:
             raise LimitsExceeded(
                 {
@@ -149,8 +148,14 @@ class DefaultAgent:
                     "extra": {"exit_status": "TimeExceeded", "submission": ""},
                 }
             )
+
+    def query(self) -> dict:
+        """Query the model and return model messages. Override to add hooks."""
+        self._check_limits()
+        messages = self.context(self)
+        self._check_limits()
         self.n_calls += 1
-        message = self.model.query(self.context(self))
+        message = self.model.query(messages)
         self.cost += message.get("extra", {}).get("cost", 0.0)
         self.add_messages(message)
         return message
