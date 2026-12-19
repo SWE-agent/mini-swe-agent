@@ -1,3 +1,5 @@
+import pytest
+
 from minisweagent.agents.default import DefaultAgent
 from minisweagent.environments.local import LocalEnvironment
 from tests.context.conftest import SUBMIT, make_model
@@ -19,3 +21,14 @@ def test_compact(agent_config):
     assert agent.serialize()["info"]["context"] == {"start": 9, "n_compactions": 2}
     assert agent.n_calls == 6  # 4 steps + 2 summaries
     assert agent.cost == 6.0
+
+
+@pytest.mark.parametrize(("step_limit", "cost_limit"), [(2, 0), (0, 2.0)])
+def test_summary_exhausts_budget(agent_config, step_limit, cost_limit):
+    model = make_model([("echo a", 950), (SUBMIT, 300)])
+    config = agent_config | {"step_limit": step_limit, "cost_limit": cost_limit}
+    agent = DefaultAgent(model, LocalEnvironment(), **config)
+    assert agent.run("task")["exit_status"] == "LimitsExceeded"
+    assert len(model.queried) == len(model.query_text_inputs) == 1
+    assert agent.n_calls == 2
+    assert agent.cost == 2.0
