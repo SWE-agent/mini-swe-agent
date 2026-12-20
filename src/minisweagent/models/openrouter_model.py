@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import time
+from functools import cached_property
 from typing import Any, Literal
 
 import requests
@@ -25,6 +26,8 @@ logger = logging.getLogger("openrouter_model")
 class OpenRouterModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up with OpenRouter's models API if not set."""
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
     cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
@@ -54,11 +57,26 @@ class OpenRouterRateLimitError(Exception):
 
 class OpenRouterModel:
     abort_exceptions: list[type[Exception]] = [OpenRouterAuthenticationError, KeyboardInterrupt]
+    query_text_kwargs: dict[str, Any] = {"tool_choice": "none"}
+    """Extra API arguments for `query_text`. Tools stay declared (needed for tool call history), but cannot be called."""
 
     def __init__(self, **kwargs):
         self.config = OpenRouterModelConfig(**kwargs)
         self._api_url = "https://openrouter.ai/api/v1/chat/completions"
         self._api_key = os.getenv("OPENROUTER_API_KEY", "")
+
+    @cached_property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from OpenRouter's models API."""
+        if self.config.context_window:
+            return self.config.context_window
+        try:
+            response = requests.get(
+                f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints", timeout=60
+            )
+            return max(x.get("max_prompt_tokens") or x["context_length"] for x in response.json()["data"]["endpoints"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         headers = {
@@ -98,6 +116,7 @@ class OpenRouterModel:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
                 response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         try:
@@ -116,9 +135,43 @@ class OpenRouterModel:
         }
         return message
 
+    def query_text(self, messages: list[dict]) -> dict:
+        """Query the model for a plain text reply without parsing actions (used for context compaction)."""
+        for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
+            with attempt:
+                response = self._query(self._prepare_messages_for_api(messages), **self.query_text_kwargs)
+                self._validate_response(response)
+        cost_output = self._calculate_cost(response)
+        GLOBAL_MODEL_STATS.add(cost_output["cost"])
+        return {
+            "role": "assistant",
+            "content": response["choices"][0]["message"].get("content") or "",
+            "extra": {"response": response, **cost_output, "timestamp": time.time()},
+        }
+
+    def _validate_response(self, response: dict) -> None:
+        choices = response.get("choices") if isinstance(response, dict) else None
+        if (
+            not isinstance(choices, list)
+            or not choices
+            or not isinstance(choices[0], dict)
+            or not isinstance(choices[0].get("message"), dict)
+        ):
+            raise OpenRouterAPIError(f"Invalid chat completion response: {response}")
+
     def _calculate_cost(self, response) -> dict[str, float]:
         usage = response.get("usage", {})
-        cost = usage.get("cost", 0.0)
+        cost = usage.get("cost") or 0.0
+        if cost <= 0.0:
+            # OpenRouter sometimes reports cost 0 for billed calls (e.g. BYOK), but tracks
+            # the actual spend in usage.cost_details.upstream_inference_cost.
+            upstream_cost = (usage.get("cost_details") or {}).get("upstream_inference_cost") or 0.0
+            if upstream_cost > 0.0:
+                logger.warning(
+                    f"OpenRouter reported cost {cost} for model {self.config.model_name}, but "
+                    f"usage.cost_details.upstream_inference_cost is {upstream_cost}. Using the upstream cost."
+                )
+                cost = upstream_cost
         if cost <= 0.0 and self.config.cost_tracking != "ignore_errors":
             raise RuntimeError(
                 f"No valid cost information available from OpenRouter API for model {self.config.model_name}: "

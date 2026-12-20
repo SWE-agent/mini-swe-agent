@@ -1,5 +1,6 @@
 import pytest
 
+from minisweagent.models.requesty_model import RequestyModel
 from minisweagent.models.utils.openai_multimodal import (
     DEFAULT_MULTIMODAL_REGEX,
     _expand_content_string,
@@ -184,3 +185,17 @@ def test_unknown_content_type_ignored():
     assert len(result) == 2
     assert result[0] == {"type": "text", "text": "Text "}
     assert result[1] == {"type": "text", "text": " more"}
+
+
+@pytest.mark.parametrize("pattern", ["", DEFAULT_MULTIMODAL_REGEX], ids=["disabled", "enabled"])
+def test_requesty_format_message_preserves_null_tool_call_content(pattern):
+    model = RequestyModel(model_name="test/model", multimodal_regex=pattern)
+    message = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {"id": "call_1", "type": "function", "function": {"name": "example", "arguments": "{}"}},
+        ],
+    }
+
+    assert model.format_message(**message) == message
