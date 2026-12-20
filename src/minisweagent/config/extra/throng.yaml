@@ -1,0 +1,7 @@
+# Use with mini -c mini.yaml -c throng.yaml in a trusted local checkout.
+# Requires the Throng CLI on PATH and a working project check.
+agent:
+  step_limit: 30
+environment:
+  environment_class: minisweagent.environments.extra.checked_local.CheckedLocalEnvironment
+  submission_check: throng check

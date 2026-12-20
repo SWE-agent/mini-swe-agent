@@ -286,6 +286,22 @@ An agent that validates actions before execution (also an example of how to use 
     )
     ```
 
+### Check the local project before accepting a submission
+
+To give the agent a chance to repair a failing change, layer a submission check on top of `mini.yaml`.
+The `throng.yaml` preset uses [Throng](https://github.com/Mattbusel/throng) to detect and run the project's check in a snapshot of the working tree.
+
+```bash
+cargo install --git https://github.com/Mattbusel/throng --tag v0.5.21 --locked --no-default-features throng
+throng check
+mini -c mini.yaml -c throng.yaml -t "Fix the failing tests"
+```
+
+Use a trusted checkout. The check runs automatically on each submission attempt, even in confirmation mode.
+First confirm that `throng check` finds the tests you expect.
+A zero exit accepts the original submission. A missing command, an unavailable check, a failure or a timeout returns diagnostics to the agent.
+The preset limits the run to 30 steps. Override the check with `-c 'environment.submission_check=python -m pytest -q'` or its timeout in seconds with `-c environment.check_timeout=120`.
+
 ### Running mini-swe-agent on Ray
 
 [This blog post](https://www.anyscale.com/blog/massively-parallel-agentic-simulations-with-ray)
