@@ -57,8 +57,9 @@ class LitellmModel:
         litellm.exceptions.AuthenticationError,
         KeyboardInterrupt,
     ]
-    query_text_kwargs: dict[str, Any] = {"tool_choice": "none"}
-    """Extra API arguments for `query_text`. Tools stay declared (needed for tool call history), but cannot be called."""
+    query_text_kwargs: dict[str, Any] = {"tool_choice": "none", "drop_params": True}
+    """Extra API arguments for `query_text`. Tools stay declared (needed for tool call history), but cannot be called.
+    `drop_params` lets providers that refuse `tool_choice="none"` (e.g., Bedrock) get the call without it."""
 
     def __init__(self, *, config_class: Callable = LitellmModelConfig, **kwargs):
         self.config = config_class(**kwargs)

@@ -94,3 +94,18 @@ class TestLitellmModel:
         model = LitellmModel(model_name="gpt-4")
         result = model.format_observation_messages({"extra": {}}, [])
         assert result == []
+
+
+@pytest.mark.parametrize(
+    "model_name",
+    [
+        "openai/gpt-5",
+        "anthropic/claude-sonnet-4-5-20250929",
+        "bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0",  # Bedrock refuses tool_choice="none"
+    ],
+)
+def test_query_text_across_providers(model_name):
+    model = LitellmModel(
+        model_name=model_name, model_kwargs={"mock_response": "Summary"}, cost_tracking="ignore_errors"
+    )
+    assert model.query_text([{"role": "user", "content": "Summarize"}])["content"] == "Summary"
