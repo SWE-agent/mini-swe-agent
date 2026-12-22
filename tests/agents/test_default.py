@@ -542,3 +542,18 @@ def test_format_errors_count_against_cost_limit(toolcall_config, reset_global_st
     assert agent.n_calls == 3
     assert agent.cost == 3.0
     assert agent.cost == GLOBAL_MODEL_STATS.cost
+
+
+def test_outputs_before_submission_are_kept(model_factory):
+    """Outputs of earlier actions are recorded if a later action in the same message submits."""
+    factory, config = model_factory
+    test, submit = "echo 3 failed", "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT&& echo my patch"
+    agent = DefaultAgent(
+        model=factory([("Test and submit", [{"command": test}, {"command": submit}])]), env=LocalEnvironment(), **config
+    )
+
+    assert agent.run("t")["submission"].strip() == "my patch"
+    observations = [get_observation_text(msg) for msg in agent.messages if is_observation_message(msg)]
+    assert len(observations) == 1
+    assert "3 failed" in observations[0]
+    assert agent.messages[-1]["role"] == "exit"
