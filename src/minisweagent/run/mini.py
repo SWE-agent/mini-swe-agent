@@ -101,7 +101,7 @@ def main(
     agent = get_agent(model, env, config.get("agent", {}), default_type="interactive")
     agent.run(run_task)
     if (output_path := config.get("agent", {}).get("output_path")):
-        console.print(f"Saved trajectory to [bold green]'{output_path}'[/bold green]")
+        console.print(f"Trajectory path: [bold]'{output_path}'[/bold]")
     return agent
 
 

@@ -122,7 +122,12 @@ class DefaultAgent:
                 self.handle_uncaught_exception(e)
                 raise
             finally:
-                self.save(self.config.output_path)
+                try:
+                    self.save(self.config.output_path)
+                except Exception:
+                    if self.messages[-1].get("role") != "exit":
+                        raise
+                    self.logger.exception("Failed to save trajectory to %s", self.config.output_path)
             if self.messages[-1].get("role") == "exit":
                 break
         return self.messages[-1].get("extra", {})
