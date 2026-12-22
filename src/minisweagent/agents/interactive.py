@@ -150,7 +150,10 @@ class InteractiveAgent(DefaultAgent):
                 "([bold]/h[/bold] for commands)\n"
                 "[bold yellow]>[/bold yellow] "
             )
-            user_input = self._prompt_and_handle_slash_commands(message).strip()
+            try:
+                user_input = self._prompt_and_handle_slash_commands(message).strip()
+            except EOFError:  # nobody there to answer (e.g., stdin is /dev/null), don't lose the submission
+                raise e
             if user_input == "/u":  # directly continue
                 self._interrupt("Switched to human mode.")
             elif user_input in self._MODE_COMMANDS_MAPPING:  # ask again
