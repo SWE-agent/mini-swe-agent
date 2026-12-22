@@ -90,6 +90,49 @@ def test_response_api_model_stateless_flattens_response():
         assert mock_client.responses.create.call_args[1]["input"] == expected_input
 
 
+def test_response_api_model_flattened_output_uses_wire_alias_not_python_field_name():
+    """Regression test: a tool-call output item flattened back into history for the next
+    turn must use the API's wire key ("async"), not litellm/openai's Python-safe field name
+    ("async_"). Resending "async_" gets the real OpenAI Responses API to reject the request
+    with `Unknown parameter: 'input[N].async_'`."""
+    mock_portkey_class = MagicMock()
+    mock_client = MagicMock()
+    mock_portkey_class.return_value = mock_client
+
+    with (
+        patch("minisweagent.models.portkey_response_model.Portkey", mock_portkey_class),
+        patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}),
+        patch("minisweagent.models.portkey_response_model.litellm.completion_cost", return_value=0.01),
+    ):
+        output_item_by_alias = {
+            "type": "function_call",
+            "call_id": "call_alias",
+            "name": "bash",
+            "arguments": '{"command": "echo test"}',
+            "async": None,
+            "status": "completed",
+        }
+        mock_response = Mock()
+        mock_response.id = "resp_alias"
+        mock_response.output = [output_item_by_alias]
+
+        def model_dump(*, by_alias=False, **kwargs):
+            if by_alias:
+                return {"id": "resp_alias", "output": [output_item_by_alias]}
+            unaliased_item = dict(output_item_by_alias)
+            unaliased_item["async_"] = unaliased_item.pop("async")
+            return {"id": "resp_alias", "output": [unaliased_item]}
+
+        mock_response.model_dump.side_effect = model_dump
+        mock_client.responses.create.return_value = mock_response
+
+        model = PortkeyResponseAPIModel(model_name="gpt-5-mini")
+        result = model.query([{"role": "user", "content": "test"}])
+
+        for item in result["output"]:
+            assert "async_" not in item, "flattened output item must not leak the Python field name 'async_'"
+
+
 def test_response_api_model_multiple_tool_calls():
     """Test that Response API model handles multiple tool calls."""
     mock_portkey_class = MagicMock()

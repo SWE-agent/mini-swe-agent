@@ -141,7 +141,13 @@ class PortkeyResponseAPIModel:
             except Exception:
                 e.messages[0]["extra"]["response"] = repr(response)
             raise
-        message = response.model_dump() if hasattr(response, "model_dump") else dict(response)
+        # by_alias=True: Responses API items can carry Python-keyword-adjacent fields (e.g.
+        # ResponseFunctionToolCall.async_, aliased to "async" on the wire). Without by_alias,
+        # model_dump() serializes the Python field name instead of the wire alias, and since
+        # _prepare_messages_for_api() round-trips this exact dict back as input on the next
+        # turn, the mismatched key reaches the API as literally "async_" and gets rejected as
+        # an unknown parameter.
+        message = response.model_dump(by_alias=True) if hasattr(response, "model_dump") else dict(response)
         message["extra"] = {
             "actions": actions,
             **cost_output,
