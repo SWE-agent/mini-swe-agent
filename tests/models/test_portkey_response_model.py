@@ -17,7 +17,7 @@ def test_response_api_model_basic_query():
     with (
         patch("minisweagent.models.portkey_response_model.Portkey", mock_portkey_class),
         patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}),
-        patch("minisweagent.models.portkey_response_model.litellm.cost_calculator.completion_cost", return_value=0.01),
+        patch("minisweagent.models.portkey_response_model.litellm.completion_cost", return_value=0.01),
     ):
         mock_response = Mock()
         mock_response.id = "resp_123"
@@ -49,7 +49,7 @@ def test_response_api_model_stateless_flattens_response():
     with (
         patch("minisweagent.models.portkey_response_model.Portkey", mock_portkey_class),
         patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}),
-        patch("minisweagent.models.portkey_response_model.litellm.cost_calculator.completion_cost", return_value=0.01),
+        patch("minisweagent.models.portkey_response_model.litellm.completion_cost", return_value=0.01),
     ):
         mock_response = Mock()
         mock_response.id = "resp_456"
@@ -99,7 +99,7 @@ def test_response_api_model_multiple_tool_calls():
     with (
         patch("minisweagent.models.portkey_response_model.Portkey", mock_portkey_class),
         patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}),
-        patch("minisweagent.models.portkey_response_model.litellm.cost_calculator.completion_cost", return_value=0.01),
+        patch("minisweagent.models.portkey_response_model.litellm.completion_cost", return_value=0.01),
     ):
         mock_response = Mock()
         mock_response.id = "resp_789"
@@ -132,7 +132,7 @@ def test_response_api_model_cost_tracking():
     with (
         patch("minisweagent.models.portkey_response_model.Portkey", mock_portkey_class),
         patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}),
-        patch("minisweagent.models.portkey_response_model.litellm.cost_calculator.completion_cost", return_value=0.05),
+        patch("minisweagent.models.portkey_response_model.litellm.completion_cost", return_value=0.05),
     ):
         mock_response = Mock()
         mock_response.id = "resp_cost"
@@ -161,7 +161,7 @@ def test_response_api_model_zero_cost_assertion():
     with (
         patch("minisweagent.models.portkey_response_model.Portkey", mock_portkey_class),
         patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}),
-        patch("minisweagent.models.portkey_response_model.litellm.cost_calculator.completion_cost", return_value=0.0),
+        patch("minisweagent.models.portkey_response_model.litellm.completion_cost", return_value=0.0),
     ):
         mock_response = Mock()
         mock_response.id = "resp_zero"
@@ -187,7 +187,7 @@ def test_response_api_model_with_model_kwargs():
     with (
         patch("minisweagent.models.portkey_response_model.Portkey", mock_portkey_class),
         patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}),
-        patch("minisweagent.models.portkey_response_model.litellm.cost_calculator.completion_cost", return_value=0.01),
+        patch("minisweagent.models.portkey_response_model.litellm.completion_cost", return_value=0.01),
     ):
         mock_response = Mock()
         mock_response.id = "resp_kwargs"
@@ -215,7 +215,7 @@ def test_response_api_model_retry_on_rate_limit():
     with (
         patch("minisweagent.models.portkey_response_model.Portkey", mock_portkey_class),
         patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key", "MSWEA_MODEL_RETRY_STOP_AFTER_ATTEMPT": "2"}),
-        patch("minisweagent.models.portkey_response_model.litellm.cost_calculator.completion_cost", return_value=0.01),
+        patch("minisweagent.models.portkey_response_model.litellm.completion_cost", return_value=0.01),
     ):
         call_count = 0
 

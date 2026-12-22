@@ -5,6 +5,8 @@ from threading import Event
 import pytest
 from litellm import ModelResponse
 
+from minisweagent.agents.default import DefaultAgent
+from minisweagent.environments.local import LocalEnvironment
 from minisweagent.exceptions import FormatError
 from minisweagent.models import GLOBAL_MODEL_STATS, GlobalModelStats
 from minisweagent.models.litellm_model import LitellmModel
@@ -55,6 +57,23 @@ def test_last_allowed_response_is_available(reset_global_stats, monkeypatch, lim
             model.query([])
 
     assert model.provider_calls == GLOBAL_MODEL_STATS.n_calls == allowed_calls
+
+
+def test_compaction_cannot_query_after_last_allowed_action(reset_global_stats, monkeypatch):
+    monkeypatch.setattr(GLOBAL_MODEL_STATS, "call_limit", 1)
+    model = SyntheticLitellmModel()
+    model.config.context_window = 2
+    agent = DefaultAgent(model, LocalEnvironment(), system_template="", instance_template="")
+    agent.add_messages(
+        model.format_message(role="system", content=""),
+        model.format_message(role="user", content="task"),
+    )
+    assert agent.query()["content"] == "fixture response"
+
+    with pytest.raises(RuntimeError, match="Global cost/call limit exceeded"):
+        agent.query()
+
+    assert model.provider_calls == GLOBAL_MODEL_STATS.n_calls == 1
 
 
 def test_concurrent_queries_share_the_last_slot(reset_global_stats, monkeypatch):

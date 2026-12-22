@@ -112,6 +112,7 @@ environment:
     PIP_PROGRESS_BAR: 'off'
     TQDM_DISABLE: '1'
 model:
+  model_class: litellm_textbased
   observation_template: |
     {% if output.exception_info -%}
     <exception>{{output.exception_info}}</exception>
