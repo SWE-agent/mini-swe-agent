@@ -1,3 +1,5 @@
+import json
+import os
 import re
 import subprocess
 import sys
@@ -6,6 +8,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from minisweagent.models.test_models import make_output
 from minisweagent.run.mini import DEFAULT_CONFIG_FILE, app, main
 
 
@@ -349,6 +352,25 @@ def test_python_m_minisweagent_help():
 
     assert result.returncode == 0
     assert "mini-SWE-agent" in result.stdout
+
+
+@pytest.mark.skipif(os.name == "nt", reason="prompt_toolkit reads from the console instead of stdin on Windows")
+def test_unattended_run_keeps_submission(tmp_path):
+    """Without anyone to answer the exit prompt (stdin is /dev/null), a finished run is saved as submitted."""
+    action = {"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT&& echo my patch"}
+    model_config = {"model_class": "deterministic", "outputs": [make_output("Finishing", [action])]}
+    (tmp_path / "model.yaml").write_text(json.dumps({"model": model_config}))
+    result = subprocess.run(
+        [sys.executable, "-m", "minisweagent", "--yolo", "-t", "Fix it", "-m", "deterministic"]
+        + ["-c", "mini.yaml", "-c", str(tmp_path / "model.yaml"), "-o", str(tmp_path / "out.traj.json")],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=os.environ | {"MSWEA_CONFIGURED": "true"},
+    )
+    info = json.loads((tmp_path / "out.traj.json").read_text())["info"]
+    assert (result.returncode, info["exit_status"], info["submission"].strip()) == (0, "Submitted", "my patch")
 
 
 def test_mini_script_help():
