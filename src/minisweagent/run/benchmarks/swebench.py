@@ -7,6 +7,8 @@ import concurrent.futures
 import json
 import random
 import re
+import shutil
+import tempfile
 import threading
 import time
 import traceback
@@ -105,7 +107,14 @@ def update_preds_file(output_path: Path, instance_id: str, model_name: str, resu
             "instance_id": instance_id,
             "model_patch": result,
         }
-        output_path.write_text(json.dumps(output_data, indent=2))
+        # The same quota that stopped the trajectory write may also stop this write.
+        destination = output_path.resolve()
+        with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+            pending = Path(tmp) / "preds.json"
+            pending.write_text(json.dumps(output_data, indent=2))
+            if destination.exists():
+                shutil.copymode(destination, pending)
+            pending.replace(destination)
 
 
 def remove_from_preds_file(output_path: Path, instance_id: str):
@@ -161,18 +170,13 @@ def process_instance(
     finally:
         if agent is not None:
             traj_path = instance_dir / f"{instance_id}.traj.json"
-            agent.save(
-                traj_path,
-                {
-                    "info": {
-                        "exit_status": exit_status,
-                        "submission": result,
-                        **extra_info,
-                    },
-                    "instance_id": instance_id,
-                },
-            )
-            logger.info(f"Saved trajectory to '{traj_path}'")
+            info = {"exit_status": exit_status, "submission": result, **extra_info}
+            try:
+                agent.save(traj_path, {"info": info, "instance_id": instance_id})
+            except Exception:
+                logger.exception("Failed to save trajectory to %s", traj_path)
+            else:
+                logger.info(f"Saved trajectory to '{traj_path}'")
         update_preds_file(output_dir / "preds.json", instance_id, model.config.model_name, result)
         progress_manager.on_instance_end(instance_id, exit_status)
 
