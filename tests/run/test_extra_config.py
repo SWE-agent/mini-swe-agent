@@ -27,6 +27,7 @@ class TestConfigSetup:
 
             setup()
 
+            assert mock_prompt.call_args.kwargs["is_password"] is True
             # Verify the file was created and contains the expected content
             assert config_file.exists()
             content = config_file.read_text()
