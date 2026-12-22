@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 
-from minisweagent.context._utils import N_PRESERVED_MESSAGES, estimate_context_tokens
+from minisweagent.context._utils import N_PRESERVED_MESSAGES, estimate_context_tokens, estimate_tokens
+from minisweagent.context.truncate import find_truncation_start
 
 DEFAULT_PROMPT_TEMPLATE = """\
 Your context window is almost full, so the conversation so far will be replaced by a summary that you write now.
@@ -43,7 +44,7 @@ class CompactContextConfig(BaseModel):
 
 
 class CompactContext:
-    """Replace everything after system prompt and task with a model-written summary once the context gets full.
+    """Summarize earlier messages when the context gets full, keeping the latest turn if it would overflow.
     Requires the model to implement `context_window` and `query_text(messages) -> dict`.
     """
 
@@ -61,7 +62,13 @@ class CompactContext:
             return messages
         agent.logger.info(f"Context at ~{tokens}/{context_window} tokens, compacting")
         request = agent.model.format_message(role="user", content=agent._render_template(self.config.prompt_template))
-        response = agent.model.query_text([*messages, request])
+        end = len(agent.messages)
+        # If the latest outputs make the summary request too large, reuse the prompt the model already accepted.
+        if tokens + estimate_tokens(request) > context_window:
+            end = find_truncation_start(agent.messages, self.start, 0) or end
+        response = agent.model.query_text(
+            [*agent.messages[:N_PRESERVED_MESSAGES], *agent.messages[self.start : end], request]
+        )
         agent.n_calls += 1
         agent.cost += response.get("extra", {}).get("cost", 0.0)
         if not (summary := (response.get("content") or "").strip()):
@@ -73,14 +80,14 @@ class CompactContext:
                 content=agent._render_template(self.config.summary_template, summary=summary),
                 extra={
                     "compaction": {
-                        "replaced_messages": [self.start, len(agent.messages)],
+                        "replaced_messages": [self.start, end],
                         "request": request,
                         "response": response,
                     }
                 },
             )
         )
-        self.start = len(agent.messages) - 1
+        self.start = end
         self.n_compactions += 1
         return agent.messages[:N_PRESERVED_MESSAGES] + agent.messages[self.start :]
 

@@ -36,6 +36,7 @@ or even to an import path (to use your own custom agent class even if it is not 
 
 By default, the agent compacts the conversation once it reaches 90% of the model's context window:
 it asks the model to summarize the work so far and continues from that summary.
+If the latest step's output already overflows the window, only the history before that step is summarized.
 The context window comes from the model (see [here](../models/troubleshooting.md#unknown-context-window) if it is unknown).
 You can change this with the `context` key:
 
