@@ -6,6 +6,8 @@ import copy
 import importlib
 import os
 import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from minisweagent import Model
 
@@ -16,6 +18,7 @@ class GlobalModelStats:
     def __init__(self):
         self._cost = 0.0
         self._n_calls = 0
+        self._in_flight = 0
         self._lock = threading.Lock()
         self.cost_limit = float(os.getenv("MSWEA_GLOBAL_COST_LIMIT", "0"))
         self.call_limit = int(os.getenv("MSWEA_GLOBAL_CALL_LIMIT", "0"))
@@ -24,11 +27,34 @@ class GlobalModelStats:
 
     def add(self, cost: float) -> None:
         """Add a model call with its cost, checking limits."""
+        with self.track_call() as record_cost:
+            record_cost(cost)
+
+    @contextmanager
+    def track_call(self) -> Iterator[Callable[[float], None]]:
+        """Reserve a slot before a model query, then record its completed cost."""
         with self._lock:
-            self._cost += cost
-            self._n_calls += 1
-        if 0 < self.cost_limit < self._cost or 0 < self.call_limit < self._n_calls + 1:
-            raise RuntimeError(f"Global cost/call limit exceeded: ${self._cost:.4f} / {self._n_calls}")
+            occupied = self._n_calls + self._in_flight
+            if 0 < self.call_limit <= occupied:
+                raise RuntimeError(f"Global cost/call limit exceeded: ${self._cost:.4f} / {occupied}")
+            self._in_flight += 1
+
+        cost: float | None = None
+
+        def record_cost(amount: float) -> None:
+            nonlocal cost
+            cost = amount
+
+        try:
+            yield record_cost
+        finally:
+            with self._lock:
+                self._in_flight -= 1
+                if cost is not None:
+                    self._cost += cost
+                    self._n_calls += 1
+                    if 0 < self.cost_limit < self._cost:
+                        raise RuntimeError(f"Global cost/call limit exceeded: ${self._cost:.4f} / {self._n_calls}")
 
     @property
     def cost(self) -> float:

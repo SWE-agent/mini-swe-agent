@@ -85,11 +85,12 @@ class PortkeyResponseAPIModel:
 
     def query_text(self, messages: list[dict]) -> dict:
         """Query the model for a plain text reply without parsing actions (used for context compaction)."""
-        for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
-            with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), tool_choice="none")
-        cost_output = self._calculate_cost(response)
-        GLOBAL_MODEL_STATS.add(cost_output["cost"])
+        with GLOBAL_MODEL_STATS.track_call() as record_cost:
+            for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
+                with attempt:
+                    response = self._query(self._prepare_messages_for_api(messages), tool_choice="none")
+            cost_output = self._calculate_cost(response)
+            record_cost(cost_output["cost"])
         return {
             "role": "assistant",
             "content": output_text_from_responses_api(response),
@@ -123,11 +124,12 @@ class PortkeyResponseAPIModel:
         return result
 
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict:
-        for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
-            with attempt:
-                response = self._query(self._prepare_messages_for_api(messages), **kwargs)
-        cost_output = self._calculate_cost(response)
-        GLOBAL_MODEL_STATS.add(cost_output["cost"])
+        with GLOBAL_MODEL_STATS.track_call() as record_cost:
+            for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
+                with attempt:
+                    response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+            cost_output = self._calculate_cost(response)
+            record_cost(cost_output["cost"])
         try:
             actions = self._parse_actions(response)
         except FormatError as e:
