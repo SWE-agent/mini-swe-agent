@@ -56,7 +56,15 @@ def _key_value_spec_to_nested_dict(config_spec: str) -> dict:
 def get_config_from_spec(config_spec: str | Path) -> dict:
     """Get a config from a config spec."""
     if isinstance(config_spec, str) and "=" in config_spec:
-        return _key_value_spec_to_nested_dict(config_spec)
+        path = Path(config_spec)
+        # An explicit, existing YAML file takes precedence over key=value syntax.
+        try:
+            is_config_file = path.suffix == ".yaml" and path.is_file()
+        except OSError:
+            # Arbitrary override values may not be valid filesystem paths.
+            is_config_file = False
+        if not is_config_file:
+            return _key_value_spec_to_nested_dict(config_spec)
     path = get_config_path(config_spec)
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
