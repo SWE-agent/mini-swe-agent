@@ -3,6 +3,7 @@ import re
 from unittest.mock import MagicMock, patch
 
 import pytest
+import yaml
 from pydantic import BaseModel
 
 from minisweagent import package_dir
@@ -12,9 +13,11 @@ from minisweagent.run.benchmarks.swebench import (
     get_sb_environment,
     get_swebench_docker_image_name,
     main,
+    process_instance,
     remove_from_preds_file,
     update_preds_file,
 )
+from minisweagent.run.benchmarks.utils.batch_progress import RunBatchProgressManager
 
 
 def _make_model_from_fixture(text_outputs: list[str], cost_per_call: float = 1.0, **kwargs) -> DeterministicModel:
@@ -144,6 +147,24 @@ def test_get_sb_environment_sets_image_for_swerex_docker():
 
     assert mock_get_environment.call_args.args[0]["image"] == "custom/image:tag"
     assert "image" not in config["environment"]
+
+
+def test_failed_startup_does_not_mark_instance_complete(tmp_path):
+    preds = tmp_path / "preds.json"
+    update_preds_file(preds, "done", "model", "patch")
+    report = tmp_path / "exit_statuses.yaml"
+    process_instance(
+        {"instance_id": "retry", "problem_statement": "task"},
+        tmp_path,
+        {
+            "model": {"model_name": "deterministic", "model_class": "deterministic", "outputs": []},
+            "environment": {"environment_class": "local"},
+            "run": {"env_startup_command": "{{ missing_revision }}"},
+        },
+        RunBatchProgressManager(1, report),
+    )
+    assert yaml.safe_load(report.read_text())["instances_by_exit_status"] == {"UndefinedError": ["retry"]}
+    assert list(json.loads(preds.read_text())) == ["done"]
 
 
 def test_filter_instances_no_filters():
