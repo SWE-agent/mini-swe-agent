@@ -195,4 +195,33 @@ LITELLM_MODEL_REGISTRY_PATH=registry.json mini-extra swebench \
 
 You should now see the generated trajectory in the `test/` directory.
 
+### Running on Apple Silicon with Rapid-MLX
+
+This example runs mini-swe-agent against [Rapid-MLX](https://github.com/raullenchai/Rapid-MLX), an OpenAI-compatible MLX server for Apple Silicon Macs.
+
+Install it (requires Python 3.12+) and start the server in its own terminal, since it runs in the foreground:
+
+```bash
+pip install rapid-mlx
+rapid-mlx serve qwen3.5-4b-4bit --port 8000
+```
+
+Then create `rapid-mlx.yaml`:
+
+```yaml
+model:
+  model_name: "openai/qwen3.5-4b-4bit"  # must match the model you served
+  model_kwargs:
+    api_base: "http://localhost:8000/v1"
+    api_key: "rapid-mlx"  # any non-empty value; the local server does not check it
+  cost_tracking: "ignore_errors"
+  context_window: 32768
+```
+
+and merge it into the default config:
+
+```bash
+mini -c mini.yaml -c rapid-mlx.yaml -t "Fix the bug in calc.py"
+```
+
 --8<-- "docs/_footer.md"
