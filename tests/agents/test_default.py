@@ -224,9 +224,7 @@ def test_compaction_counts_against_step_and_cost_limits():
 
     for limit in (2, 4):
         model = ScriptedModel()
-        agent = DefaultAgent(
-            model, LocalEnvironment(), system_template="s", instance_template="t", step_limit=limit
-        )
+        agent = DefaultAgent(model, LocalEnvironment(), system_template="s", instance_template="t", step_limit=limit)
         info = agent.run("task")
         assert info["exit_status"] == "LimitsExceeded"
         assert len(model.requests) == limit
@@ -235,9 +233,7 @@ def test_compaction_counts_against_step_and_cost_limits():
     # The summary request alone reaching cost_limit must also stop the run
     # before another regular request is sent.
     model = ScriptedModel(summary_cost=1.0)
-    agent = DefaultAgent(
-        model, LocalEnvironment(), system_template="s", instance_template="t", cost_limit=1.0
-    )
+    agent = DefaultAgent(model, LocalEnvironment(), system_template="s", instance_template="t", cost_limit=1.0)
     info = agent.run("task")
     assert info["exit_status"] == "LimitsExceeded"
     assert model.requests == ["step", "summary"]
