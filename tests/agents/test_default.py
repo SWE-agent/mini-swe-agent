@@ -183,6 +183,67 @@ def test_cost_limit_enforcement(model_factory):
     assert info["exit_status"] == "LimitsExceeded"
 
 
+def test_compaction_counts_against_step_and_cost_limits():
+    """Compaction queries the model while building messages; that request must
+    not let the regular request push the run past step_limit/cost_limit."""
+
+    class ScriptedModel:
+        context_window = 1000
+
+        def __init__(self, summary_cost=0.0):
+            self.requests = []
+            self.summary_cost = summary_cost
+
+        def query(self, messages, **kwargs):
+            self.requests.append("step")
+            return {
+                "role": "assistant",
+                "content": "",
+                "extra": {
+                    "cost": 0.0,
+                    "actions": [{"command": "echo hi"}],
+                    "response": {"usage": {"total_tokens": 950}},
+                },
+            }
+
+        def query_text(self, messages):
+            self.requests.append("summary")
+            return {"role": "assistant", "content": "a summary", "extra": {"cost": self.summary_cost}}
+
+        def format_message(self, **kwargs):
+            return kwargs
+
+        def format_observation_messages(self, message, outputs, template_vars=None):
+            return [{"role": "user", "content": o["output"]} for o in outputs]
+
+        def get_template_vars(self, **kwargs):
+            return {}
+
+        def serialize(self):
+            return {}
+
+    for limit in (2, 4):
+        model = ScriptedModel()
+        agent = DefaultAgent(
+            model, LocalEnvironment(), system_template="s", instance_template="t", step_limit=limit
+        )
+        info = agent.run("task")
+        assert info["exit_status"] == "LimitsExceeded"
+        assert len(model.requests) == limit
+        assert agent.n_calls == limit
+
+    # The summary request alone reaching cost_limit must also stop the run
+    # before another regular request is sent.
+    model = ScriptedModel(summary_cost=1.0)
+    agent = DefaultAgent(
+        model, LocalEnvironment(), system_template="s", instance_template="t", cost_limit=1.0
+    )
+    info = agent.run("task")
+    assert info["exit_status"] == "LimitsExceeded"
+    assert model.requests == ["step", "summary"]
+    assert agent.n_calls == 2
+
+
 def test_timeout_handling(model_factory):
     """Test agent handles command timeouts properly."""
     factory, config = model_factory
