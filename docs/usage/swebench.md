@@ -162,6 +162,8 @@ The recovered patch is written to `preds.json` and the trajectory's `info.submis
 exit status and exit message remain unchanged. A warning and `info.submission_source: working_tree` identify
 recovery; extraction failures are logged and recorded as `info.submission_extraction_error` without replacing
 the original result or exit status. Recovery cannot help if the environment is already unavailable.
+Like regular submissions, the diff is read through the environment's text-mode command output, so carriage returns
+are dropped: CRLF line endings in the diff are recovered as LF.
 
 !!! warning "Evaluation semantics"
 
