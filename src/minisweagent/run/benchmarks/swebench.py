@@ -19,7 +19,7 @@ from rich.live import Live
 from minisweagent import Environment
 from minisweagent.config import builtin_config_dir, get_config_from_spec
 from minisweagent.environments import get_environment
-from minisweagent.models import get_model
+from minisweagent.models import GLOBAL_MODEL_STATS, get_model
 from minisweagent.run.benchmarks.utils.batch_progress import RunBatchProgressManager
 from minisweagent.run.benchmarks.utils.common import ProgressTrackingAgent
 from minisweagent.utils.log import add_file_handler, logger
@@ -127,6 +127,9 @@ def process_instance(
 ) -> None:
     """Process a single SWEBench instance."""
     instance_id = instance["instance_id"]
+    if GLOBAL_MODEL_STATS.limit_reached:
+        logger.warning(f"Global cost/call limit reached, not starting instance {instance_id}")
+        return
     instance_dir = output_dir / instance_id
     # avoid inconsistent state if something here fails and there's leftover previous files
     remove_from_preds_file(output_dir / "preds.json", instance_id)

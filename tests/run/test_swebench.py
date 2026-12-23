@@ -1,11 +1,13 @@
 import json
 import re
+from functools import partial
 from unittest.mock import MagicMock, patch
 
 import pytest
 from pydantic import BaseModel
 
 from minisweagent import package_dir
+from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.test_models import DeterministicModel, make_output
 from minisweagent.run.benchmarks.swebench import (
     filter_instances,
@@ -575,3 +577,34 @@ def test_exception_handling_with_progress_manager(tmp_path, container_executable
 
             # on_uncaught_exception should not be called since exceptions are handled properly
             mock_progress_manager.on_uncaught_exception.assert_not_called()
+
+
+def test_no_new_instances_after_global_limit(tmp_path, reset_global_stats, monkeypatch):
+    """Instances left over when the global limit is hit are not started, so a rerun picks them up."""
+    submit = make_output("done", [{"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && echo patch"}])
+    instances = [{"instance_id": str(i), "problem_statement": "task"} for i in range(6)]
+    run = partial(
+        main,
+        subset="_test",
+        split="test",
+        slice_spec="",
+        filter_spec="",
+        shuffle=False,
+        redo_existing=False,
+        output=str(tmp_path),
+        workers=1,
+        config_spec=[str(package_dir / "config" / "benchmarks" / "swebench.yaml"), "environment.cwd=/tmp"],
+        environment_class="local",
+    )
+    with (
+        patch("minisweagent.run.benchmarks.swebench.get_model", lambda **_: DeterministicModel(outputs=[submit])),
+        patch("datasets.load_dataset", return_value=instances),
+    ):
+        monkeypatch.setattr(GLOBAL_MODEL_STATS, "cost_limit", 2.0)
+        run()
+        assert GLOBAL_MODEL_STATS.n_calls == 3  # the third call crosses the limit
+        assert set(json.loads((tmp_path / "preds.json").read_text())) == {"0", "1", "2"}
+        monkeypatch.setattr(GLOBAL_MODEL_STATS, "cost_limit", 0.0)
+        run()
+    preds = json.loads((tmp_path / "preds.json").read_text())
+    assert [preds[str(i)]["model_patch"] for i in (3, 4, 5)] == ["patch\n"] * 3

@@ -12,7 +12,7 @@ from rich.live import Live
 
 from minisweagent.config import builtin_config_dir, get_config_from_spec
 from minisweagent.environments import get_environment
-from minisweagent.models import get_model
+from minisweagent.models import GLOBAL_MODEL_STATS, get_model
 from minisweagent.run.benchmarks.utils.batch_progress import RunBatchProgressManager
 from minisweagent.run.benchmarks.utils.common import ProgressTrackingAgent
 from minisweagent.utils.log import add_file_handler, logger
@@ -68,6 +68,9 @@ def process_instance(
 ) -> None:
     """Process a single ProgramBench instance."""
     iid = instance["instance_id"]
+    if GLOBAL_MODEL_STATS.limit_reached:
+        logger.warning(f"Global cost/call limit reached, not starting instance {iid}")
+        return
     instance_dir = output_dir / iid
     (instance_dir / f"{iid}.traj.json").unlink(missing_ok=True)
 
