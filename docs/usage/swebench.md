@@ -140,6 +140,7 @@
 
 Yes, you can set global cost limits with the `MSWEA_GLOBAL_CALL_LIMIT` and `MSWEA_GLOBAL_COST_LIMIT` environment variables/global config.
 See [global configuration](../advanced/global_configuration.md) for more details.
+Once a limit is reached, no new instances are started. Raise the limit and rerun the same command to run them.
 
 > What happens to uncompleted tasks when I abort with KeyboardInterrupt?
 

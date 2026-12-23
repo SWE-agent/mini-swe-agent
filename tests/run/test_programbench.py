@@ -19,7 +19,8 @@ from pydantic import BaseModel
 from minisweagent import package_dir
 from minisweagent.environments.docker import DockerEnvironment
 from minisweagent.exceptions import Submitted
-from minisweagent.run.benchmarks.programbench import copy_submission, main
+from minisweagent.models import GLOBAL_MODEL_STATS
+from minisweagent.run.benchmarks.programbench import copy_submission, main, process_instance
 
 # Lightweight image used for the real-docker tests. Already cached on machines
 # that run mini-swe-agent's docker test suite (see tests/environments/test_docker.py).
@@ -251,3 +252,11 @@ def test_programbench_skip_existing_real_docker(real_programbench_first_instance
     mock_get_model.assert_not_called()
     mock_get_env.assert_not_called()
     assert (tmp_path / iid / "submission.tar.gz").read_bytes() == b"pre-existing"
+
+
+def test_no_new_instance_after_global_limit(tmp_path, reset_global_stats, monkeypatch):
+    monkeypatch.setattr(GLOBAL_MODEL_STATS, "call_limit", 1)
+    monkeypatch.setattr(GLOBAL_MODEL_STATS, "_n_calls", 1)
+    progress_manager = MagicMock()
+    process_instance({"instance_id": "a"}, tmp_path, {}, progress_manager)
+    progress_manager.on_instance_start.assert_not_called()
