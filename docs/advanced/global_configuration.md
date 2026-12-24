@@ -126,6 +126,18 @@ MSWEA_DOCKER_EXECUTABLE="docker"
 # Path/name to the bubblewrap executable
 # (default: "bwrap")
 MSWEA_BUBBLEWRAP_EXECUTABLE="bwrap"
+
+# Path to the wisp executable
+# (default: $WISP_BIN, then "wisp" on the PATH)
+MSWEA_WISP_EXECUTABLE="/path/to/wisp"
+
+# Path/name to the skopeo executable, which downloads images for the wisp environment
+# (default: "skopeo")
+MSWEA_SKOPEO_EXECUTABLE="skopeo"
+
+# Where the wisp environment keeps unpacked images
+# (default: "~/.cache/mini-swe-agent/wisp")
+MSWEA_WISP_CACHE_DIR="/path/to/cache"
 ```
 
 ## Default run files
