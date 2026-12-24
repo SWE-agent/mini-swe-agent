@@ -108,7 +108,7 @@ def test_execute_raises_submitted():
     )
 
     with pytest.raises(Submitted) as exc_info:
-        env.execute({"command": "submit"})
+        env.execute({"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && git diff"})
 
     msg = exc_info.value.messages[0]
     assert msg["extra"]["exit_status"] == "Submitted"
@@ -120,7 +120,7 @@ def test_execute_no_submit_on_nonzero_returncode():
     env = _make_env()
     _setup_session(env, stdout="COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\n", exit_code=1)
 
-    result = env.execute({"command": "false"})
+    result = env.execute({"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && false"})
     assert result["returncode"] == 1
 
 

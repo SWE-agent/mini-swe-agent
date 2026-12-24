@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
+from minisweagent.environments._utils import is_submission_command
 from minisweagent.environments.local import LocalEnvironment, LocalEnvironmentConfig
 
 
@@ -28,6 +29,26 @@ def test_local_environment_basic_execution():
     result = env.execute({"command": "echo 'hello world'"})
     assert result["returncode"] == 0
     assert "hello world" in result["output"]
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT", True),
+        ("  echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho done", True),
+        ('echo "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" && cat patch.txt', True),
+        ("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT; cat patch.txt", True),
+        ("cat bot-notes.txt", False),
+        ("grep COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT bot-notes.txt", False),
+        ("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT > notes.txt; cat notes.txt", False),
+        ("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT | tee notes.txt", False),
+        ("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT_SUFFIX", False),
+        ("echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\"", False),
+        (None, False),
+    ],
+)
+def test_is_submission_command(command, expected):
+    assert is_submission_command(command) is expected
 
 
 def test_local_environment_set_env_variables():

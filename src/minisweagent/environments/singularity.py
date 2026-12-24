@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from minisweagent.environments._utils import is_submission_command
 from minisweagent.exceptions import Submitted
 from minisweagent.utils.serialize import recursive_merge
 
@@ -115,7 +116,8 @@ class SingularityEnvironment:
                 "exception_info": f"An error occurred while executing the command: {e}",
                 "extra": {"exception_type": type(e).__name__, "exception": str(e)},
             }
-        self._check_finished(output)
+        if is_submission_command(command):
+            self._check_finished(output)
         return output
 
     def _check_finished(self, output: dict):

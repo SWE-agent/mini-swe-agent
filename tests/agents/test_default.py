@@ -151,6 +151,32 @@ def test_successful_completion(model_factory):
     assert agent.n_calls == 2
 
 
+def test_submission_marker_in_file_output(model_factory, tmp_path):
+    """Printing or searching a file starting with the submission marker must not end the run."""
+    factory, config = model_factory
+    marker = "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
+    (tmp_path / "bot-notes.txt").write_text(f"{marker}\nAn old build bot printed this marker.\n")
+    agent = DefaultAgent(
+        model=factory(
+            [
+                ("Read notes", [{"command": "cat bot-notes.txt"}]),
+                ("Search notes", [{"command": f"grep {marker} bot-notes.txt"}]),
+                ("Do the work", [{"command": "echo finished > work.txt"}]),
+                ("Submit", [{"command": f"echo {marker} && cat work.txt"}]),
+            ]
+        ),
+        env=LocalEnvironment(cwd=str(tmp_path)),
+        **{**config, "cost_limit": 0},
+    )
+
+    assert agent.run("Read bot-notes.txt, then create work.txt") == {
+        "exit_status": "Submitted",
+        "submission": "finished\n",
+    }
+    assert agent.n_calls == 4
+    assert (tmp_path / "work.txt").read_text() == "finished\n"
+
+
 def test_step_limit_enforcement(model_factory):
     """Test agent stops when step limit is reached."""
     factory, config = model_factory
