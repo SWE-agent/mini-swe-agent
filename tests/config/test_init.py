@@ -136,6 +136,14 @@ class TestGetConfigFromSpec:
         assert result.returncode == 0, result.stderr
 
 
+def test_dotted_config_stem(tmp_path):
+    (tmp_path / "model.yaml").touch()
+    expected = tmp_path / "model.dev.yaml"
+    expected.touch()
+    assert get_config_path(tmp_path / "model.dev") == expected
+    assert get_config_path(expected) == expected
+
+
 _ALL_BUILTIN_CONFIGS = list(builtin_config_dir.rglob("*.yaml"))
 
 
