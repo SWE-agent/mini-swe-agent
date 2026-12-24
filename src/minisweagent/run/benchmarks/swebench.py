@@ -82,7 +82,7 @@ def get_sb_environment(config: dict, instance: dict) -> Environment:
     image_name = get_swebench_docker_image_name(instance)
     if env_config["environment_class"] in ["docker", "swerex_docker", "swerex_modal"]:
         env_config["image"] = image_name
-    elif env_config["environment_class"] in ["singularity", "contree"]:
+    elif env_config["environment_class"] in ["singularity", "contree", "wisp"]:
         env_config["image"] = "docker://" + image_name
 
     env = get_environment(env_config)

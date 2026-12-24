@@ -30,3 +30,5 @@ On top, there are a few more specialized environment classes that you can use:
 
 * **`contree`** ([`ContreeEnvironment`](../reference/environments/contree.md)) - Uses [ConTree](https://contree.dev/) for safe code execution sandboxing. Platform that built for agents and supports Git-like execution.
 
+* **`wisp`** ([`WispEnvironment`](../reference/environments/wisp.md)) - **Linux only**. Uses [Wisp](https://github.com/MackenzieRouchdy/Wisp) to run container images in rootless sandboxes without a daemon. No network access by default. Experimental.
+

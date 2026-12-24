@@ -53,6 +53,7 @@ full = [
     "swe-rex>=1.4.0",
     "mini-swe-agent[modal]",
     "mini-swe-agent[contree]",
+    "mini-swe-agent[wisp]",
 ]
 
 modal = [
@@ -79,6 +80,10 @@ dev = [
 
 contree = [
     "contree-sdk>=0.2.0,<0.5",  # 0.5 removed ContreeSync, see environments/extra/contree.py
+]
+
+wisp = [
+    "wisp-sandbox>=0.2.1; python_version >= '3.11'",
 ]
 
 [project.urls]
