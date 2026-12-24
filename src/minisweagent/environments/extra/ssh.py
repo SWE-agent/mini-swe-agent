@@ -8,10 +8,15 @@ This environment uses ssh to execute commands in a remote or sandboxed environme
     This environment is not supported on Windows.
 """
 
-import platform, subprocess, shlex
+import platform
+import shlex
+import subprocess
+
 from pydantic import BaseModel
+
 from minisweagent.exceptions import Submitted
 from minisweagent.utils.serialize import recursive_merge
+
 
 class SSHEnvironmentConfig(BaseModel):
     host: str = ""
@@ -19,6 +24,7 @@ class SSHEnvironmentConfig(BaseModel):
     cwd: str = ""
     env: dict[str, str] = {}
     timeout: int = 30
+
 
 class SSHEnvironment:
     def __init__(self, *, config_class: type = SSHEnvironmentConfig, **kwargs):
@@ -28,7 +34,7 @@ class SSHEnvironment:
         cmd = action.get("command", "")
         envcmd = cmd
         if self.config.env:
-            envcmd = " ".join( f"{shlex.quote(k)}={shlex.quote(v)}" for k, v in self.config.env.items()) + " " + cmd
+            envcmd = " ".join(f"{shlex.quote(k)}={shlex.quote(v)}" for k, v in self.config.env.items()) + " " + cmd
         cwd = cwd or self.config.cwd
         remotecmd = f"cd {shlex.quote(cwd)} && {envcmd}" if cwd else envcmd
         timeout = timeout or self.config.timeout
@@ -43,7 +49,7 @@ class SSHEnvironment:
             raw_output = (
                 raw_output.decode("utf-8", errors="replace") if isinstance(raw_output, bytes) else (raw_output or "")
             )
-            e.cmd = cmd # do not show ssh command to model in error message
+            e.cmd = cmd  # do not show ssh command to model in error message
             output = {
                 "output": raw_output,
                 "returncode": -1,
@@ -71,6 +77,11 @@ class SSHEnvironment:
         return recursive_merge(self.config.model_dump(), platform.uname()._asdict(), kwargs)
 
     def serialize(self):
-        return {"info": {"config": {"environment": self.config.model_dump(mode="json"),
-                                    "environment_type": f"{self.__class__.__module__}.{self.__class__.__name__}"}}}
-
+        return {
+            "info": {
+                "config": {
+                    "environment": self.config.model_dump(mode="json"),
+                    "environment_type": f"{self.__class__.__module__}.{self.__class__.__name__}",
+                }
+            }
+        }
