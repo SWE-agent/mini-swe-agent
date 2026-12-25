@@ -29,6 +29,25 @@ def _format_observation(content: str) -> str | None:
         return content
 
 
+def _format_model_refusals(response: dict) -> list[str]:
+    """Extract refusal text from persisted Chat Completions or Responses API responses."""
+    messages = []
+    if isinstance(choices := response.get("choices"), list):
+        messages.extend(choice.get("message") for choice in choices if isinstance(choice, dict))
+    if isinstance(output := response.get("output"), list):
+        messages.extend(item for item in output if isinstance(item, dict) and item.get("type") == "message")
+    refusals = []
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        refusals.append(message.get("refusal"))
+        if isinstance(content := message.get("content"), list):
+            refusals.extend(
+                part.get("refusal") for part in content if isinstance(part, dict) and part.get("type") == "refusal"
+            )
+    return [f"Model refusal: {text}" for text in refusals if isinstance(text, str) and text.strip()]
+
+
 def get_content_string(message: dict) -> str:
     """Extract text content from any message format for display.
     Should support both OpenAI and Anthropic message formats.
@@ -85,5 +104,13 @@ def get_content_string(message: dict) -> str:
                             texts.append(text)
                 elif item.get("type") == "function_call":
                     texts.append(_format_tool_call(item.get("arguments", "{}")))
+
+    extra = message.get("extra")
+    if (
+        isinstance(extra, dict)
+        and extra.get("interrupt_type") == "FormatError"
+        and isinstance(response := extra.get("response"), dict)
+    ):
+        texts.extend(_format_model_refusals(response))
 
     return "\n\n".join(t for t in texts if t)
