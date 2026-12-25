@@ -111,3 +111,51 @@ class TestGetContentString:
 
     def test_content_list_skips_non_dict_items(self):
         assert get_content_string({"content": ["bare string", 42]}) == ""
+
+    @pytest.mark.parametrize(
+        ("response", "content", "expected"),
+        [
+            (
+                {
+                    "object": "chat.completion",
+                    "choices": [
+                        {"message": {"role": "assistant", "content": None, "refusal": "I cannot perform this request."}}
+                    ],
+                },
+                "No tool calls found in the response.",
+                "No tool calls found in the response.\n\nModel refusal: I cannot perform this request.",
+            ),
+            (
+                {
+                    "object": "response",
+                    "output": [
+                        {
+                            "type": "message",
+                            "role": "assistant",
+                            "content": [{"type": "refusal", "refusal": "I cannot perform this request."}],
+                        }
+                    ],
+                },
+                [{"type": "input_text", "text": "No tool calls found in the response."}],
+                "No tool calls found in the response.\n\nModel refusal: I cannot perform this request.",
+            ),
+            (None, "Format error", "Format error"),
+            ("unserializable response", "Format error", "Format error"),
+            ({}, "Format error", "Format error"),
+            ({"choices": [None, {}], "output": None}, "Format error", "Format error"),
+        ],
+    )
+    def test_format_error_displays_persisted_model_refusal(self, response, content, expected: str):
+        message = {
+            "role": "user",
+            "content": content,
+            "extra": {"interrupt_type": "FormatError", "response": response},
+        }
+        assert get_content_string(message) == expected
+
+    def test_non_format_error_does_not_display_persisted_response(self):
+        message = {
+            "content": "Ordinary tool output",
+            "extra": {"response": {"choices": [{"message": {"refusal": "Unrelated refusal"}}]}},
+        }
+        assert get_content_string(message) == "Ordinary tool output"
