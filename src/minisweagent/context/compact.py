@@ -64,6 +64,13 @@ class CompactContext:
         response = agent.model.query_text([*messages, request])
         agent.n_calls += 1
         agent.cost += response.get("extra", {}).get("cost", 0.0)
+        match response.get("extra", {}).get("response"):
+            case {"choices": [{"finish_reason": "length"}, *_]} | {
+                "status": "incomplete",
+                "incomplete_details": {"reason": "max_output_tokens"},
+            }:
+                agent.logger.warning("Model returned a truncated summary, skipping compaction")
+                return messages
         if not (summary := (response.get("content") or "").strip()):
             agent.logger.warning("Model returned an empty summary, skipping compaction")
             return messages
