@@ -190,7 +190,7 @@ class PortkeyModel:
         }
 
     def _calculate_cost(self, response) -> dict[str, float]:
-        response_for_cost_calc = response.model_copy()
+        response_for_cost_calc = response.model_copy(deep=True)
         if self.config.litellm_model_name_override:
             if response_for_cost_calc.model:
                 response_for_cost_calc.model = self.config.litellm_model_name_override

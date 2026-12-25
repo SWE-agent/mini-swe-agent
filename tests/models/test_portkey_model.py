@@ -3,6 +3,7 @@ import os
 from unittest.mock import MagicMock, patch
 
 import pytest
+from openai.types.chat import ChatCompletion
 
 from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.portkey_model import PortkeyModel, PortkeyModelConfig
@@ -191,3 +192,45 @@ def test_portkey_model_cost_validation_error():
 
                 assert "Error calculating cost" in str(exc_info.value)
                 assert "MSWEA_COST_TRACKING='ignore_errors'" in str(exc_info.value)
+
+
+def test_portkey_model_cost_workaround_keeps_reported_usage():
+    """The prompt token correction for cost tracking must not change the saved response."""
+    response = ChatCompletion.model_validate(
+        {
+            "id": "chatcmpl-1",
+            "object": "chat.completion",
+            "created": 0,
+            "model": "gpt-4o",
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "tool_calls",
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {"name": "bash", "arguments": '{"command": "ls"}'},
+                            }
+                        ],
+                    },
+                }
+            ],
+            # Cached prompt tokens are missing from prompt_tokens, so the counts do not add up.
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 40},
+        }
+    )
+    mock_portkey_class = MagicMock()
+    mock_portkey_class.return_value.chat.completions.create.return_value = response
+
+    with patch("minisweagent.models.portkey_model.Portkey", mock_portkey_class):
+        with patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}):
+            with patch("minisweagent.models.portkey_model.litellm.completion_cost", return_value=0.01) as mock_cost:
+                result = PortkeyModel(model_name="gpt-4o").query([{"role": "user", "content": "test"}])
+
+    assert result["extra"]["response"]["usage"]["prompt_tokens"] == 10
+    assert response.usage.prompt_tokens == 10
+    assert mock_cost.call_args.args[0].usage.prompt_tokens == 35
