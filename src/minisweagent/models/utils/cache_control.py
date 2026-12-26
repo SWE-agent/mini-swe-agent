@@ -12,14 +12,15 @@ def _get_content_text(entry: dict) -> str | None:
         return None
     if isinstance(entry["content"], str):
         return entry["content"]
-    assert len(entry["content"]) == 1, "Expected single message in content"
-    return entry["content"][0]["text"]
+    if len(entry["content"]) == 1:
+        return entry["content"][0].get("text")
+    return "".join(part.get("text", "") for part in entry["content"] if part.get("type") == "text")
 
 
 def _clear_cache_control(entry: dict) -> None:
     if isinstance(entry["content"], list):
-        assert len(entry["content"]) == 1, "Expected single message in content"
-        entry["content"][0].pop("cache_control", None)
+        for block in entry["content"]:
+            block.pop("cache_control", None)
     # Note: entry["content"] can be None for assistant messages with only tool_use
     entry.pop("cache_control", None)
 
@@ -39,10 +40,10 @@ def _set_cache_control(entry: dict) -> None:
             }
         ]
     else:
-        entry["content"][0]["cache_control"] = {"type": "ephemeral"}
+        entry["content"][-1]["cache_control"] = {"type": "ephemeral"}
     if entry["role"] == "tool":
         # Workaround for weird bug
-        entry["content"][0].pop("cache_control", None)
+        entry["content"][-1].pop("cache_control", None)
         entry["cache_control"] = {"type": "ephemeral"}
 
 

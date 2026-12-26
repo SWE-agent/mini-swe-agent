@@ -58,3 +58,23 @@ def test_set_cache_control_offset_deprecated():
 
     assert result_with_offset == expected_output
     assert result_without_offset == expected_output
+
+
+def test_set_cache_control_multimodal_multi_block_content():
+    """Multimodal messages can have several content blocks; cache_control goes on the last block."""
+    input_messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Describe this image:"},
+                {"type": "image_url", "image_url": {"url": "https://example.com/img.png"}},
+            ],
+        },
+        {"role": "assistant", "content": "A picture."},
+    ]
+    result = set_cache_control(input_messages)
+    assert result[0]["content"][0].get("cache_control") is None
+    assert result[0]["content"][1].get("cache_control") is None
+    assistant_content = result[1]["content"]
+    assert isinstance(assistant_content, list)
+    assert assistant_content[-1]["cache_control"] == {"type": "ephemeral"}
