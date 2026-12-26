@@ -64,6 +64,12 @@ def container_executable(monkeypatch):
     return exe
 
 
+def submit_command(text: str = "") -> str:
+    """Use plain test messages on one line because cmd.exe keeps single quotes and stops at a newline."""
+    command = "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
+    return f"{command} && echo {text}" if text else command
+
+
 def get_test_data(trajectory_name: str) -> dict[str, list[str]]:
     """Load test fixtures from a trajectory JSON file"""
     json_path = Path(__file__).parent / "test_data" / f"{trajectory_name}.traj.json"
