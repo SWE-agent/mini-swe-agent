@@ -134,7 +134,7 @@ def test_smith_missing_task_ref_fails_before_agent_initialization(tmp_path, task
         (runner, subset, startup_command)
         for runner in ("swebench", "swebench_single")
         for subset in ("smith", DATASET_MAPPING["smith"])
-        for startup_command in ("", "git checkout main && printf configured > startup.txt")
+        for startup_command in ("", "git checkout main && echo configured> startup.txt")
     ],
 )
 def test_smith_explicit_startup_command_overrides_default(tmp_path, task_repo, runner, subset, startup_command):
@@ -142,7 +142,7 @@ def test_smith_explicit_startup_command_overrides_default(tmp_path, task_repo, r
     assert status == "ValidationError", logs
     assert _git(task_repo, "branch", "--show-current") == "main"
     if startup_command:
-        assert (task_repo / "startup.txt").read_text() == "configured"
+        assert (task_repo / "startup.txt").read_text() == "configured\n"
     else:
         assert not (task_repo / "startup.txt").exists()
 
