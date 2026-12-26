@@ -139,8 +139,9 @@ class TrajectoryInspector(App):
     @i_trajectory.setter
     def i_trajectory(self, value: int) -> None:
         """Set current trajectory index, automatically clamping to valid bounds."""
+        value = max(0, min(value, self.n_trajectories - 1))
         if value != self._i_trajectory and self.n_trajectories > 0:
-            self._i_trajectory = max(0, min(value, self.n_trajectories - 1))
+            self._i_trajectory = value
             self._load_current_trajectory()
             self.query_one(VerticalScroll).scroll_to(y=0, animate=False)
             self.update_content()

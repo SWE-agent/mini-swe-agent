@@ -184,13 +184,14 @@ async def test_trajectory_inspector_trajectory_navigation(temp_trajectory_files)
         await pilot.press("H")
         assert "Trajectory 1/2 - simple.traj.json" in app.title
 
-        # Try to navigate beyond bounds
-        await pilot.press("H")  # Should stay at first
-        assert "Trajectory 1/2 - simple.traj.json" in app.title
+        # Moving past either end should keep the current step.
+        await pilot.press("l", "H")
+        assert "Trajectory 1/2 - simple.traj.json - Step 2/3" in app.title
 
-        await pilot.press("L")  # Go to second
-        await pilot.press("L")  # Try to go beyond
-        assert "Trajectory 2/2 - swebench.traj.json" in app.title  # Should stay at last
+        await pilot.press("L")
+        assert "Trajectory 2/2 - swebench.traj.json - Step 1/3" in app.title
+        await pilot.press("l", "L")
+        assert "Trajectory 2/2 - swebench.traj.json - Step 2/3" in app.title
 
 
 @pytest.mark.slow
