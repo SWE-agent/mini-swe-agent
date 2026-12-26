@@ -15,7 +15,15 @@ def is_assistant_message(message: dict) -> bool:
 def get_total_tokens(message: dict) -> int | None:
     """Total tokens (prompt + completion) of the model call that produced `message`, if reported."""
     response = message if message.get("object") == "response" else message.get("extra", {}).get("response")
-    return (response.get("usage") or {}).get("total_tokens") if isinstance(response, dict) else None
+    usage = response.get("usage") if isinstance(response, dict) else None
+    if not isinstance(usage, dict):
+        return None
+    if total := usage.get("total_tokens"):
+        return total
+    for input_key, output_key in (("prompt_tokens", "completion_tokens"), ("input_tokens", "output_tokens")):
+        if isinstance(usage.get(input_key), int) and isinstance(usage.get(output_key), int):
+            return usage[input_key] + usage[output_key]
+    return total
 
 
 def estimate_tokens(message: dict) -> int:
