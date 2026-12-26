@@ -8,6 +8,7 @@ from minisweagent.models.utils.actions_toolcall import (
     format_toolcall_observation_messages,
     parse_toolcall_actions,
 )
+from minisweagent.models.utils.actions_toolcall_response import parse_toolcall_actions_response
 
 
 class TestParseToolcallActions:
@@ -84,6 +85,43 @@ class TestParseToolcallActions:
         with pytest.raises(FormatError) as exc_info:
             parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
         assert "Missing 'command' argument" in exc_info.value.messages[0]["content"]
+
+    @pytest.mark.parametrize(
+        "arguments",
+        [
+            '{"command": 123}',
+            '{"command": null}',
+            '{"command": ["echo", "hi"]}',
+            '{"command": {"a": 1}}',
+            '{"command": true}',
+        ],
+    )
+    def test_non_string_command_raises_format_error(self, arguments):
+        tool_call = MagicMock()
+        tool_call.function.name = "bash"
+        tool_call.function.arguments = arguments
+        tool_call.id = "call_1"
+        with pytest.raises(FormatError) as exc_info:
+            parse_toolcall_actions([tool_call], format_error_template="{{ error }}")
+        assert "'command' argument must be a string" in exc_info.value.messages[0]["content"]
+
+
+class TestParseToolcallActionsResponse:
+    @pytest.mark.parametrize(
+        "arguments",
+        [
+            '{"command": 123}',
+            '{"command": null}',
+            '{"command": ["echo", "hi"]}',
+            '{"command": {"a": 1}}',
+            '{"command": true}',
+        ],
+    )
+    def test_non_string_command_raises_format_error(self, arguments):
+        output = [{"type": "function_call", "call_id": "call_1", "name": "bash", "arguments": arguments}]
+        with pytest.raises(FormatError) as exc_info:
+            parse_toolcall_actions_response(output, format_error_template="{{ error }}")
+        assert "'command' argument must be a string" in exc_info.value.messages[0]["content"][0]["text"]
 
 
 class TestFormatToolcallObservationMessages:

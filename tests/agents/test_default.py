@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 import yaml
@@ -15,6 +16,7 @@ from minisweagent.models.test_models import (
     make_response_api_output,
     make_toolcall_output,
 )
+from minisweagent.models.utils.actions_toolcall import parse_toolcall_actions
 
 # --- Helper functions to abstract message format differences ---
 
@@ -460,6 +462,50 @@ def test_empty_actions_handling(model_factory):
     assert agent.n_calls == 2
 
 
+class _ParsingToolcallModel(DeterministicToolcallModel):
+    """Deterministic tool-call outputs that go through ``parse_toolcall_actions`` like production models."""
+
+    def __init__(self, *, raw_tool_arguments: list[str], format_error_template: str = "{{ error }}", **kwargs):
+        outputs = [
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": f"call_{i}",
+                        "type": "function",
+                        "function": {"name": "bash", "arguments": arguments},
+                    }
+                ],
+                "extra": {},
+            }
+            for i, arguments in enumerate(raw_tool_arguments)
+        ]
+        super().__init__(outputs=outputs, **kwargs)
+        self._format_error_template = format_error_template
+
+    def query(self, messages, **kwargs):
+        self.current_index += 1
+        raw = self.config.outputs[self.current_index]
+        tool_calls = []
+        for tc in raw["tool_calls"]:
+            mock_tc = MagicMock()
+            mock_tc.id = tc["id"]
+            mock_tc.function.name = tc["function"]["name"]
+            mock_tc.function.arguments = tc["function"]["arguments"]
+            tool_calls.append(mock_tc)
+        GLOBAL_MODEL_STATS.add(self.config.cost_per_call)
+        try:
+            actions = parse_toolcall_actions(tool_calls, format_error_template=self._format_error_template)
+        except FormatError as e:
+            e.messages[0].setdefault("extra", {})["cost"] = self.config.cost_per_call
+            raise
+        return {
+            **raw,
+            "extra": {"actions": actions, "cost": self.config.cost_per_call, "timestamp": 0.0},
+        }
+
+
 class _FlakyToolcallModel(DeterministicToolcallModel):
     """Like DeterministicToolcallModel, but raises FormatError (as the real LitellmModel now does
     on a truncated / no-tool-call turn) for any output marked {"_format_error": True}."""
@@ -476,6 +522,29 @@ class _FlakyToolcallModel(DeterministicToolcallModel):
                 }
             )
         return output
+
+
+def test_repeated_non_string_command_format_errors_terminate_without_env_execution(toolcall_config):
+    """Non-string ``command`` tool args must raise FormatError and count toward RepeatedFormatError
+    without executing anything in the environment."""
+    env = LocalEnvironment()
+    executions = []
+    real_execute = env.execute
+
+    def tracked_execute(action):
+        executions.append(action)
+        return real_execute(action)
+
+    env.execute = tracked_execute
+    agent = DefaultAgent(
+        model=_ParsingToolcallModel(raw_tool_arguments=['{"command": 123}'] * 5),
+        env=env,
+        **{**toolcall_config, "max_consecutive_format_errors": 3, "step_limit": 5},
+    )
+    info = agent.run("Test non-string command format errors")
+    assert info["exit_status"] == "RepeatedFormatError"
+    assert agent.n_calls == 3
+    assert executions == []
 
 
 def test_repeated_format_errors_terminate_cleanly(toolcall_config):
