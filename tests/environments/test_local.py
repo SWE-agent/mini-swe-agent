@@ -10,6 +10,13 @@ from unittest.mock import patch
 import pytest
 
 from minisweagent.environments.local import LocalEnvironment, LocalEnvironmentConfig
+from tests.conftest import python_command
+
+PRINT_CWD = "cd" if os.name == "nt" else "pwd"
+
+
+def _echo_env(*names: str) -> str:
+    return "echo " + " ".join(f"%{name}%" if os.name == "nt" else f"${name}" for name in names)
 
 
 def test_local_environment_config_defaults():
@@ -35,12 +42,12 @@ def test_local_environment_set_env_variables():
     env = LocalEnvironment(env={"TEST_VAR": "test_value", "ANOTHER_VAR": "another_value"})
 
     # Test single environment variable
-    result = env.execute({"command": "echo $TEST_VAR"})
+    result = env.execute({"command": _echo_env("TEST_VAR")})
     assert result["returncode"] == 0
     assert "test_value" in result["output"]
 
     # Test multiple environment variables
-    result = env.execute({"command": "echo $TEST_VAR $ANOTHER_VAR"})
+    result = env.execute({"command": _echo_env("TEST_VAR", "ANOTHER_VAR")})
     assert result["returncode"] == 0
     assert "test_value another_value" in result["output"]
 
@@ -51,7 +58,7 @@ def test_local_environment_existing_env_variables():
         env = LocalEnvironment(env={"NEW_VAR": "new_value"})
 
         # Test that both existing and new variables are available
-        result = env.execute({"command": "echo $EXISTING_VAR $NEW_VAR"})
+        result = env.execute({"command": _echo_env("EXISTING_VAR", "NEW_VAR")})
         assert result["returncode"] == 0
         assert "existing_value new_value" in result["output"]
 
@@ -61,7 +68,7 @@ def test_local_environment_env_variable_override():
     with patch.dict(os.environ, {"CONFLICT_VAR": "original_value"}):
         env = LocalEnvironment(env={"CONFLICT_VAR": "override_value"})
 
-        result = env.execute({"command": "echo $CONFLICT_VAR"})
+        result = env.execute({"command": _echo_env("CONFLICT_VAR")})
         assert result["returncode"] == 0
         assert "override_value" in result["output"]
 
@@ -71,7 +78,7 @@ def test_local_environment_custom_cwd():
     with tempfile.TemporaryDirectory() as temp_dir:
         env = LocalEnvironment(cwd=temp_dir)
 
-        result = env.execute({"command": "pwd"})
+        result = env.execute({"command": PRINT_CWD})
         assert result["returncode"] == 0
         assert temp_dir in result["output"]
 
@@ -82,7 +89,7 @@ def test_local_environment_cwd_parameter_override():
         env = LocalEnvironment(cwd=temp_dir1)
 
         # Execute with different cwd parameter
-        result = env.execute({"command": "pwd"}, cwd=temp_dir2)
+        result = env.execute({"command": PRINT_CWD}, cwd=temp_dir2)
         assert result["returncode"] == 0
         assert temp_dir2 in result["output"]
 
@@ -92,7 +99,7 @@ def test_local_environment_default_cwd():
     env = LocalEnvironment()
     current_dir = os.getcwd()
 
-    result = env.execute({"command": "pwd"})
+    result = env.execute({"command": PRINT_CWD})
     assert result["returncode"] == 0
     assert current_dir in result["output"]
 
@@ -128,7 +135,7 @@ def test_local_environment_timeout():
     """Test timeout functionality returns structured output instead of raising."""
     env = LocalEnvironment(timeout=1)
 
-    result = env.execute({"command": "sleep 2"})
+    result = env.execute({"command": python_command("import time; time.sleep(2)")})
     assert result["returncode"] == -1
     assert "timed out" in result["exception_info"]
     assert result["extra"]["exception_type"] == "TimeoutExpired"
@@ -220,7 +227,7 @@ def test_local_environment_multiline_output():
     """Test handling of multiline command output."""
     env = LocalEnvironment()
 
-    result = env.execute({"command": "echo -e 'line1\\nline2\\nline3'"})
+    result = env.execute({"command": "echo line1 && echo line2 && echo line3"})
     assert result["returncode"] == 0
     output_lines = result["output"].strip().split("\n")
     assert len(output_lines) == 3
@@ -235,11 +242,11 @@ def test_local_environment_file_operations():
         env = LocalEnvironment(cwd=temp_dir)
 
         # Create a file
-        result = env.execute({"command": "echo 'test content' > test.txt"})
+        result = env.execute({"command": "echo test content > test.txt"})
         assert result["returncode"] == 0
 
         # Read the file
-        result = env.execute({"command": "cat test.txt"})
+        result = env.execute({"command": "type test.txt" if os.name == "nt" else "cat test.txt"})
         assert result["returncode"] == 0
         assert "test content" in result["output"]
 
@@ -250,15 +257,14 @@ def test_local_environment_file_operations():
 
 
 def test_local_environment_shell_features():
-    """Test that shell features like pipes and redirects work."""
-    env = LocalEnvironment()
-
-    # Test pipe
-    result = env.execute({"command": "echo 'hello world' | grep 'world'"})
+    """Test that the shell pipes output to a second command."""
+    result = LocalEnvironment().execute({"command": "echo hello world | sort"})
     assert result["returncode"] == 0
-    assert "hello world" in result["output"]
+    assert result["output"].strip() == "hello world"
 
-    # Test command substitution
-    result = env.execute({"command": "echo $(echo 'nested')"})
+
+@pytest.mark.skipif(os.name == "nt", reason="cmd.exe does not support POSIX command substitution")
+def test_local_environment_command_substitution():
+    result = LocalEnvironment().execute({"command": "echo $(echo 'nested')"})
     assert result["returncode"] == 0
-    assert "nested" in result["output"]
+    assert result["output"].strip() == "nested"

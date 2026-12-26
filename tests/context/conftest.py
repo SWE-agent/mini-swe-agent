@@ -4,8 +4,9 @@ import pytest
 import yaml
 
 from minisweagent.models.test_models import DeterministicToolcallModel, make_toolcall_output
+from tests.conftest import submit_command
 
-SUBMIT = "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'"
+SUBMIT = submit_command()
 
 
 class RecordingToolcallModel(DeterministicToolcallModel):

@@ -79,7 +79,8 @@ def _run_benchmark(
             "PYTHONPATH": str(package_dir.parent),
             "MSWEA_GLOBAL_CONFIG_DIR": str(tmp_path / "global_config"),
             "MSWEA_SILENT_STARTUP": "1",
-            "HF_HOME": str(tmp_path / "hf_cache"),
+            # Datasets embeds the cache path in lock names, which can exceed the Windows path limit.
+            "HF_HOME": "hf_cache",
             "HF_HUB_OFFLINE": "1",
             "HF_DATASETS_OFFLINE": "1",
             "LITELLM_LOCAL_MODEL_COST_MAP": "True",
@@ -134,7 +135,7 @@ def test_smith_missing_task_ref_fails_before_agent_initialization(tmp_path, task
         (runner, subset, startup_command)
         for runner in ("swebench", "swebench_single")
         for subset in ("smith", DATASET_MAPPING["smith"])
-        for startup_command in ("", "git checkout main && printf configured > startup.txt")
+        for startup_command in ("", "git checkout main && echo configured> startup.txt")
     ],
 )
 def test_smith_explicit_startup_command_overrides_default(tmp_path, task_repo, runner, subset, startup_command):
@@ -142,7 +143,7 @@ def test_smith_explicit_startup_command_overrides_default(tmp_path, task_repo, r
     assert status == "ValidationError", logs
     assert _git(task_repo, "branch", "--show-current") == "main"
     if startup_command:
-        assert (task_repo / "startup.txt").read_text() == "configured"
+        assert (task_repo / "startup.txt").read_text() == "configured\n"
     else:
         assert not (task_repo / "startup.txt").exists()
 

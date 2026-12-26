@@ -6,6 +6,7 @@ from minisweagent.context._utils import estimate_tokens
 from minisweagent.context.truncate import find_truncation_start
 from minisweagent.environments.local import LocalEnvironment
 from minisweagent.models.litellm_model import LitellmModel
+from tests.conftest import python_command
 from tests.context.conftest import SUBMIT, make_model
 
 
@@ -39,7 +40,7 @@ def test_truncate(agent_config):
 
 def test_truncate_triggered_by_large_observation(agent_config):
     """The last call was below the threshold, but the observation since then pushes the context over it."""
-    model = make_model([("echo a", 100), ("head -c 4000 /dev/zero | tr '\\0' x", 500), (SUBMIT, 300)])
+    model = make_model([("echo a", 100), (python_command("print('x' * 4000, end='')"), 500), (SUBMIT, 300)])
     context = {"context_class": "truncate", "keep_ratio": 0.01}
     agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context=context)
     assert agent.run("task")["exit_status"] == "Submitted"
