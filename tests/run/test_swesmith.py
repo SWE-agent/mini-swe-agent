@@ -79,7 +79,8 @@ def _run_benchmark(
             "PYTHONPATH": str(package_dir.parent),
             "MSWEA_GLOBAL_CONFIG_DIR": str(tmp_path / "global_config"),
             "MSWEA_SILENT_STARTUP": "1",
-            "HF_HOME": str(tmp_path / "hf_cache"),
+            # Datasets embeds the cache path in lock names, which can exceed the Windows path limit.
+            "HF_HOME": "hf_cache",
             "HF_HUB_OFFLINE": "1",
             "HF_DATASETS_OFFLINE": "1",
             "LITELLM_LOCAL_MODEL_COST_MAP": "True",
