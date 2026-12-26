@@ -1,3 +1,4 @@
+import json
 import logging
 import time
 
@@ -159,7 +160,7 @@ def test_toolcall_config():
 
 def test_response_api_model_basic(reset_global_stats):
     """Test DeterministicResponseAPIToolcallModel basic functionality."""
-    actions = [{"command": "ls", "tool_call_id": "call_resp_123"}]
+    actions = [{"command": r'dir "C:\test files"', "tool_call_id": "call_resp_123"}]
 
     model = DeterministicResponseAPIToolcallModel(
         outputs=[make_response_api_output("I'll list files", actions)],
@@ -174,6 +175,7 @@ def test_response_api_model_basic(reset_global_stats):
     assert result["output"][0]["type"] == "message"
     assert result["output"][1]["type"] == "function_call"
     assert result["output"][1]["call_id"] == "call_resp_123"
+    assert json.loads(result["output"][1]["arguments"]) == {"command": actions[0]["command"]}
 
 
 def test_response_api_model_format_observation(reset_global_stats):

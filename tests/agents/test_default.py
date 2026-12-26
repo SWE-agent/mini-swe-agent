@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,7 @@ from minisweagent.models.test_models import (
     make_response_api_output,
     make_toolcall_output,
 )
-from tests.conftest import submit_command
+from tests.conftest import python_command, submit_command
 
 # --- Helper functions to abstract message format differences ---
 
@@ -94,7 +95,7 @@ def make_tc_model(outputs_spec: list[tuple[str, list[dict]]], **kwargs) -> Deter
                 {
                     "id": tool_call_id,
                     "type": "function",
-                    "function": {"name": "bash", "arguments": f'{{"command": "{action["command"]}"}}'},
+                    "function": {"name": "bash", "arguments": json.dumps({"command": action["command"]})},
                 }
             )
         outputs.append(make_toolcall_output(content, tool_calls, tc_actions))
@@ -190,7 +191,7 @@ def test_timeout_handling(model_factory):
     agent = DefaultAgent(
         model=factory(
             [
-                ("Long sleep", [{"command": "sleep 5"}]),  # This will timeout
+                ("Long sleep", [{"command": python_command("import time; time.sleep(2)")}]),
                 ("Quick finish", [{"command": submit_command("recovered")}]),
             ]
         ),
@@ -210,7 +211,7 @@ def test_timeout_captures_partial_output(model_factory):
     """Test that timeout error captures partial output from commands that produce output before timing out."""
     factory, config = model_factory
     num1, num2 = 111, 9
-    calculation_command = f"echo $(({num1}*{num2})); sleep 10"
+    calculation_command = python_command(f"import time; print({num1} * {num2}, flush=True); time.sleep(2)")
     expected_output = str(num1 * num2)
     agent = DefaultAgent(
         model=factory(
@@ -414,7 +415,7 @@ def test_wall_time_limit_enforcement(model_factory):
     agent = DefaultAgent(
         model=factory(
             [
-                ("Slow command", [{"command": "sleep 2"}]),
+                ("Slow command", [{"command": python_command("import time; time.sleep(2)")}]),
                 ("Should not run", [{"command": "echo 'unreachable'"}]),
             ]
         ),

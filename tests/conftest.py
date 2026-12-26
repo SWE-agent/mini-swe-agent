@@ -1,6 +1,9 @@
 import json
+import os
 import re
+import shlex
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -68,6 +71,12 @@ def submit_command(text: str = "") -> str:
     """Use plain test messages on one line because cmd.exe keeps single quotes and stops at a newline."""
     command = "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
     return f"{command} && echo {text}" if text else command
+
+
+def python_command(code: str) -> str:
+    """Run a fixed test snippet with the same Python that runs pytest."""
+    args = [sys.executable, "-c", code]
+    return subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)
 
 
 def get_test_data(trajectory_name: str) -> dict[str, list[str]]:
