@@ -17,7 +17,7 @@ from minisweagent.config import builtin_config_dir, get_config_from_spec
 from minisweagent.environments import get_environment
 from minisweagent.models import get_model
 from minisweagent.run.utilities.config import configure_if_first_time
-from minisweagent.utils.serialize import UNSET, recursive_merge
+from minisweagent.utils.serialize import UNSET, recursive_merge, sanitize_for_encoding
 
 DEFAULT_CONFIG_FILE = Path(os.getenv("MSWEA_MINI_CONFIG_PATH", builtin_config_dir / "mini.yaml"))
 DEFAULT_OUTPUT_FILE = global_config_dir / "last_mini_run.traj.json"
@@ -68,7 +68,9 @@ def main(
     configure_if_first_time()
 
     # Build the config from the command line arguments
-    console.print(f"Building agent config from specs: [bold green]{config_spec}[/bold green]")
+    console.print(
+        f"Building agent config from specs: [bold green]{sanitize_for_encoding(str(config_spec), console.encoding)}[/bold green]"
+    )
     configs = [get_config_from_spec(spec) for spec in config_spec]
     configs.append({
         "run": {
@@ -101,7 +103,9 @@ def main(
     agent = get_agent(model, env, config.get("agent", {}), default_type="interactive")
     agent.run(run_task)
     if (output_path := config.get("agent", {}).get("output_path")):
-        console.print(f"Saved trajectory to [bold green]'{output_path}'[/bold green]")
+        console.print(
+            f"Saved trajectory to [bold green]'{sanitize_for_encoding(str(output_path), console.encoding)}'[/bold green]"
+        )
     return agent
 
 
