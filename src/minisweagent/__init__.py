@@ -17,6 +17,7 @@ from typing import Any, Protocol
 import dotenv
 from platformdirs import user_config_dir
 from rich.console import Console
+from rich.markup import escape
 
 from minisweagent.utils.log import logger
 
@@ -31,7 +32,7 @@ if not os.getenv("MSWEA_SILENT_STARTUP"):
     Console().print(
         f"This is [bold green]mini-swe-agent[/bold green] version [bold green]{__version__}[/bold green].\n"
         f"Check the [bold red]v2 migration guide[/] at [bold red]https://klieret.short.gy/mini-v2-migration[/]\n"
-        f"Loading global config from [bold green]'{global_config_file}'[/bold green]",
+        f"Loading global config from [bold green]'{escape(str(global_config_file))}'[/bold green]",
     )
 dotenv.load_dotenv(dotenv_path=global_config_file)
 

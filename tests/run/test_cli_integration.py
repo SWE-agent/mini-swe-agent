@@ -1,3 +1,5 @@
+import json
+import os
 import re
 import subprocess
 import sys
@@ -5,7 +7,9 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+import yaml
 
+from minisweagent.models.test_models import make_output
 from minisweagent.run.mini import DEFAULT_CONFIG_FILE, app, main
 
 
@@ -647,3 +651,70 @@ def test_output_file_is_created(tmp_path):
             print(f"Error output: {result.output}")
         assert result.exit_code == 0
         assert output_file.exists(), f"Output file {output_file} was not created"
+
+
+@pytest.mark.parametrize(
+    ("config_name", "output_name", "home_name"),
+    [
+        ("run[/batch]/config.yaml", "result.json", "settings"),
+        ("config.yaml", "run[/batch]/result.json", "settings"),
+        ("config.yaml", "result.json", "run[/batch]"),
+        ("run[red]/config.yaml", "result[green].json", "settings[blue]"),
+        ("config.yaml", "result.json", "settings"),
+    ],
+)
+def test_mini_cli_preserves_literal_paths(tmp_path, config_name, output_name, home_name):
+    config = tmp_path / config_name
+    config.parent.mkdir(parents=True, exist_ok=True)
+    output = tmp_path / output_name
+    home = tmp_path / home_name
+    config.write_text(
+        yaml.safe_dump(
+            {
+                "agent": {"system_template": "test", "instance_template": "{{ task }}"},
+                "model": {
+                    "model_class": "deterministic",
+                    "model_name": "test-model",
+                    "outputs": [make_output("submit", [{"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"}])],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    env = os.environ | {"MSWEA_GLOBAL_CONFIG_DIR": str(home), "MSWEA_CONFIGURED": "1", "COLUMNS": "300"}
+    env.pop("MSWEA_SILENT_STARTUP", None)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "minisweagent",
+            "--config",
+            str(config),
+            "--output",
+            str(output),
+            "--task",
+            "test",
+            "--yolo",
+            "--exit-immediately",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 0, result.stderr
+    assert repr(str(config)) in strip_ansi_codes(result.stdout)
+    assert str(output) in strip_ansi_codes(result.stdout)
+    assert str(home / ".env") in strip_ansi_codes(result.stdout)
+    assert json.loads(output.read_text(encoding="utf-8"))["info"]["exit_status"] == "Submitted"
+
+    if "[" in home_name:
+        help_result = subprocess.run(
+            [sys.executable, "-m", "minisweagent.run.utilities.mini_extra", "config", "--help"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        assert help_result.returncode == 0, help_result.stderr
+        assert str(home / ".env") in strip_ansi_codes(help_result.stdout)
