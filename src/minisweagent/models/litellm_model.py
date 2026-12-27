@@ -68,8 +68,13 @@ class LitellmModel:
     @property
     def context_window(self) -> int:
         """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
+        if self.config.context_window:
+            return self.config.context_window
         try:
-            return self.config.context_window or int(litellm.get_model_info(self.config.model_name)["max_input_tokens"])
+            info = litellm.get_model_info(
+                self.config.model_name, custom_llm_provider=self.config.model_kwargs.get("custom_llm_provider")
+            )
+            return int(info["max_input_tokens"])
         except Exception as e:
             raise ValueError("Please set `model.context_window`.") from e
 
