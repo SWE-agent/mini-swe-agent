@@ -55,6 +55,17 @@ class OpenRouterRateLimitError(Exception):
     """Custom exception for OpenRouter rate limit errors."""
 
 
+def _get_context_window(endpoints: list[dict], only: list[str] | None) -> int:
+    def allowed(endpoint: dict) -> bool:
+        if not only or endpoint.get("provider_name") in only:
+            return True
+        # A provider slug also selects its variants and regions, e.g. "cerebras/fp16".
+        tag = endpoint.get("tag") or ""
+        return any(tag == slug or tag.startswith(f"{slug}/") for slug in only)
+
+    return max(x.get("max_prompt_tokens") or x["context_length"] for x in endpoints if allowed(x))
+
+
 class OpenRouterModel:
     abort_exceptions: list[type[Exception]] = [OpenRouterAuthenticationError, KeyboardInterrupt]
     query_text_kwargs: dict[str, Any] = {"tool_choice": "none"}
@@ -74,7 +85,8 @@ class OpenRouterModel:
             response = requests.get(
                 f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints", timeout=60
             )
-            return max(x.get("max_prompt_tokens") or x["context_length"] for x in response.json()["data"]["endpoints"])
+            provider = self.config.model_kwargs.get("provider") or {}
+            return _get_context_window(response.json()["data"]["endpoints"], provider.get("only"))
         except Exception as e:
             raise ValueError("Please set `model.context_window`.") from e
 
