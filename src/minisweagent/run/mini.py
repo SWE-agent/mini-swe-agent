@@ -9,6 +9,7 @@ from typing import Any
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 
 from minisweagent import global_config_dir
 from minisweagent.agents import get_agent
@@ -68,7 +69,7 @@ def main(
     configure_if_first_time()
 
     # Build the config from the command line arguments
-    console.print(f"Building agent config from specs: [bold green]{config_spec}[/bold green]")
+    console.print(f"Building agent config from specs: [bold green]{escape(str(config_spec))}[/bold green]")
     configs = [get_config_from_spec(spec) for spec in config_spec]
     configs.append({
         "run": {
@@ -101,7 +102,7 @@ def main(
     agent = get_agent(model, env, config.get("agent", {}), default_type="interactive")
     agent.run(run_task)
     if (output_path := config.get("agent", {}).get("output_path")):
-        console.print(f"Saved trajectory to [bold green]'{output_path}'[/bold green]")
+        console.print(f"Saved trajectory to [bold green]'{escape(str(output_path))}'[/bold green]")
     return agent
 
 
