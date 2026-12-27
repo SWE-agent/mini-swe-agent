@@ -542,3 +542,13 @@ def test_format_errors_count_against_cost_limit(toolcall_config, reset_global_st
     assert agent.n_calls == 3
     assert agent.cost == 3.0
     assert agent.cost == GLOBAL_MODEL_STATS.cost
+
+
+def test_save_sanitizes_lone_surrogates_and_writes_utf8(default_config, tmp_path):
+    agent = DefaultAgent(model=make_text_model([]), env=LocalEnvironment(), **default_config)
+    agent.add_messages({"role": "user", "content": "a \ud83d b \udc00 c \ud83d\ude00"})
+    out_path = tmp_path / "traj.json"
+    agent.save(out_path)
+    saved = out_path.read_text(encoding="utf-8")
+    assert "\ud83d" not in saved and "\udc00" not in saved
+    assert "a \ufffd b \ufffd c \U0001f600" in __import__("json").loads(saved)["messages"][0]["content"]

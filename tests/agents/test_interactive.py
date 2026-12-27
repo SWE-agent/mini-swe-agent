@@ -1,10 +1,13 @@
+import io
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 import yaml
+from rich.console import Console
 
+from minisweagent.agents import interactive as interactive_module
 from minisweagent.agents.interactive import InteractiveAgent
 from minisweagent.environments.local import LocalEnvironment
 from minisweagent.models.test_models import (
@@ -1254,3 +1257,37 @@ def test_submission_enter_quits(model_factory):
     assert info["exit_status"] == "Submitted"
     assert info["submission"] == "completed\n"
     assert agent.n_calls == 1
+
+
+@pytest.mark.parametrize(("encoding", "expect_emoji"), [("utf-8", True), ("cp1252", False)])
+def test_add_messages_handles_lone_surrogates_and_console_encoding(default_config, encoding, expect_emoji):
+    buffer = io.BytesIO()
+    wrapper = io.TextIOWrapper(buffer, encoding=encoding, errors="strict")
+    test_console = Console(file=wrapper, highlight=False, force_terminal=False)
+    agent = InteractiveAgent(model=make_text_model([]), env=LocalEnvironment(), **default_config)
+    with patch.object(interactive_module, "console", test_console):
+        agent.add_messages({"role": "assistant", "content": "x \ud83d \udc00 \ud83d\ude00 y"})
+    wrapper.flush()
+    decoded = buffer.getvalue().decode(encoding)
+    assert "x " in decoded and " y" in decoded
+    assert ("\U0001f600" in decoded and "\ufffd" in decoded) if expect_emoji else ("\ud83d" not in decoded)
+
+
+def test_interactive_run_with_lone_surrogate_saves_valid_utf8_trajectory(default_config, tmp_path):
+    buffer = io.BytesIO()
+    wrapper = io.TextIOWrapper(buffer, encoding="utf-8", errors="strict")
+    test_console = Console(file=wrapper, highlight=False, force_terminal=False)
+    out_path = tmp_path / "traj.json"
+    agent = InteractiveAgent(
+        model=make_text_model(
+            [("bad \ud83d text \ud83d\ude00", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho ok"}])]
+        ),
+        env=LocalEnvironment(),
+        **{**default_config, "mode": "yolo", "confirm_exit": False, "output_path": out_path},
+    )
+    with patch.object(interactive_module, "console", test_console):
+        assert agent.run("task \udc00")["exit_status"] == "Submitted"
+    wrapper.flush()
+    saved = out_path.read_text(encoding="utf-8")
+    assert "\ud83d" not in saved and "\udc00" not in saved
+    assert any("bad \ufffd text \U0001f600" in get_text(msg) for msg in __import__("json").loads(saved)["messages"])

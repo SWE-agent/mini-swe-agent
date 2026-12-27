@@ -17,6 +17,7 @@ from minisweagent.agents.default import AgentConfig, DefaultAgent
 from minisweagent.agents.utils.prompt_user import _multiline_prompt, prompt_session
 from minisweagent.exceptions import LimitsExceeded, Submitted, TimeExceeded, UserInterruption
 from minisweagent.models.utils.content_string import get_content_string
+from minisweagent.utils.serialize import sanitize_for_encoding
 
 console = Console(highlight=False)
 
@@ -51,8 +52,12 @@ class InteractiveAgent(DefaultAgent):
                     highlight=False,
                 )
             else:
-                console.print(f"\n[bold green]{role.capitalize()}[/bold green]:\n", end="", highlight=False)
-            console.print(content, highlight=False, markup=False)
+                console.print(
+                    f"\n[bold green]{sanitize_for_encoding(role.capitalize(), console.encoding)}[/bold green]:\n",
+                    end="",
+                    highlight=False,
+                )
+            console.print(sanitize_for_encoding(content, console.encoding), highlight=False, markup=False)
         return super().add_messages(*messages)
 
     def query(self) -> dict:
@@ -183,7 +188,7 @@ class InteractiveAgent(DefaultAgent):
 
     def _prompt_and_handle_slash_commands(self, prompt: str, *, _multiline: bool = False) -> str:
         """Prompts the user, takes care of /h (followed by requery) and sets the mode. Returns the user input."""
-        console.print(prompt, end="")
+        console.print(sanitize_for_encoding(prompt, console.encoding), end="")
         if _multiline:
             return _multiline_prompt()
         user_input = prompt_session.prompt("")
