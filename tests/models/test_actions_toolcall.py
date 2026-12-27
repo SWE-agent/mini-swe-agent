@@ -3,6 +3,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from minisweagent.exceptions import FormatError
+from minisweagent.models.openrouter_model import OpenRouterModel
+from minisweagent.models.openrouter_response_model import OpenRouterResponseModel
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
@@ -57,6 +59,25 @@ class TestParseToolcallActions:
         assert len(result) == 3
         assert result[0] == {"command": "cmd0", "tool_call_id": "call_0"}
         assert result[2] == {"command": "cmd2", "tool_call_id": "call_2"}
+
+    def test_duplicate_ids_in_one_chat_turn(self):
+        calls = [
+            {"id": "call_1", "function": {"name": "bash", "arguments": f'{{"command":"{cmd}"}}'}}
+            for cmd in ("pwd", "ls")
+        ]
+        with pytest.raises(FormatError) as exc:
+            OpenRouterModel(model_name="test")._parse_actions({"choices": [{"message": {"tool_calls": calls}}]})
+        assert "Duplicate tool call ID" in exc.value.messages[0]["content"]
+
+    def test_duplicate_call_ids_with_distinct_response_item_ids(self):
+        model = OpenRouterResponseModel(model_name="test")
+        call = {"type": "function_call", "name": "bash", "arguments": '{"command":"pwd"}', "call_id": "a"}
+        items = [dict(call, id="fc_1"), dict(call, id="fc_2")]
+        with pytest.raises(FormatError) as exc:
+            model._parse_actions({"output": items})
+        assert "Duplicate tool call ID" in exc.value.messages[0]["content"][0]["text"]
+        items[1]["call_id"] = "b"
+        assert [a["tool_call_id"] for a in model._parse_actions({"output": items})] == ["a", "b"]
 
     def test_unknown_tool_raises_format_error(self):
         tool_call = MagicMock()

@@ -95,6 +95,7 @@ def parse_toolcall_actions_response(
         )
         raise FormatError(_format_error_message(error_text))
     actions = []
+    seen_ids = set()
     for tool_call in tool_calls:
         error_msg = ""
         args = {}
@@ -106,12 +107,17 @@ def parse_toolcall_actions_response(
             error_msg += f"Unknown tool '{tool_call.get('name')}'."
         if not isinstance(args, dict) or "command" not in args:
             error_msg += "Missing 'command' argument in bash tool call."
+        call_id = tool_call.get("call_id") or tool_call.get("id")
+        if not error_msg and isinstance(call_id, str):
+            if call_id in seen_ids:
+                error_msg += "Duplicate tool call ID. Use a unique ID for each tool call."
+            seen_ids.add(call_id)
         if error_msg:
             error_text = Template(format_error_template, undefined=StrictUndefined).render(
                 error=error_msg.strip(), actions=[], has_tool_calls=True, **template_kwargs
             )
             raise FormatError(_format_error_message(error_text))
-        actions.append({"command": args["command"], "tool_call_id": tool_call.get("call_id") or tool_call.get("id")})
+        actions.append({"command": args["command"], "tool_call_id": call_id})
     return actions
 
 
