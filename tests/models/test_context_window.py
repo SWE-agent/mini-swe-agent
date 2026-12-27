@@ -4,7 +4,7 @@ import pytest
 
 from minisweagent.models.extra.roulette import RouletteModel
 from minisweagent.models.litellm_model import LitellmModel
-from minisweagent.models.openrouter_model import OpenRouterModel
+from minisweagent.models.openrouter_model import OpenRouterModel, _get_context_window
 from minisweagent.models.portkey_model import PortkeyModel
 from minisweagent.models.portkey_response_model import PortkeyResponseAPIModel
 from minisweagent.models.requesty_model import RequestyModel
@@ -51,6 +51,23 @@ def test_api_context_window(model_class, model_name, context_window):
     assert model_class(model_name=model_name, context_window=99).context_window == 99
     with pytest.raises(ValueError, match="model.context_window"):
         model_class(model_name="mswea/unknown-model").context_window
+
+
+def test_openrouter_context_window_with_allowed_providers():
+    endpoints = [
+        {"tag": "alpha/fp8/us", "provider_name": "Alpha AI", "context_length": 8192, "max_prompt_tokens": 4096},
+        {"tag": "alpha/fp16", "provider_name": "Alpha AI", "context_length": 8192},
+        {"tag": "alpha-fast", "context_length": 32768},
+        {"provider_name": "Beta", "context_length": 16384},
+    ]
+    assert _get_context_window(endpoints, None) == 32768
+    assert _get_context_window(endpoints, ["alpha"]) == 8192
+    assert _get_context_window(endpoints, ["Alpha AI"]) == 8192
+    assert _get_context_window(endpoints, ["alpha/fp8"]) == 4096
+    assert _get_context_window(endpoints, ["alpha/fp8/us"]) == 4096
+    assert _get_context_window(endpoints, ["alpha", "Beta"]) == 16384
+    with pytest.raises(ValueError):
+        _get_context_window(endpoints, ["unknown"])
 
 
 def test_roulette_context_window():
