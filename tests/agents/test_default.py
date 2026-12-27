@@ -4,6 +4,7 @@ import pytest
 import yaml
 
 from minisweagent.agents.default import DefaultAgent
+from minisweagent.agents.interactive import InteractiveAgent
 from minisweagent.environments.local import LocalEnvironment
 from minisweagent.exceptions import FormatError
 from minisweagent.models import GLOBAL_MODEL_STATS
@@ -510,6 +511,33 @@ def test_format_error_counter_resets_on_success(toolcall_config):
     info = agent.run("Test counter reset")
     assert info["exit_status"] == "Submitted"
     assert info["submission"] == "ok\n"
+
+
+@pytest.mark.parametrize(
+    ("answers", "interrupt"),
+    [(["Try again"], "UserRejection"), (["", "One more task"], "UserNewTask")],
+)
+def test_valid_response_breaks_format_error_streak_on_user_input(toolcall_config, answers, interrupt):
+    """A valid response breaks the streak even if user input interrupts action execution."""
+    replies = iter([*answers, "", ""])
+
+    class ScriptedAgent(InteractiveAgent):
+        def _prompt_and_handle_slash_commands(self, prompt: str, *, _multiline: bool = False) -> str:
+            return next(replies)
+
+    first, last = make_tc_model(
+        [(text, [{"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"}]) for text in ("first", "last")]
+    ).config.outputs
+    error = {"_format_error": True}
+    agent = ScriptedAgent(
+        model=_FlakyToolcallModel(outputs=[error, first, error, last]),
+        env=LocalEnvironment(),
+        **{**toolcall_config, "max_consecutive_format_errors": 2},
+    )
+
+    assert agent.run("Test user input")["exit_status"] == "Submitted"
+    assert agent.n_calls == 4
+    assert any(m.get("extra", {}).get("interrupt_type") == interrupt for m in agent.messages)
 
 
 class _BilledFormatErrorModel(DeterministicToolcallModel):

@@ -123,6 +123,7 @@ class InteractiveAgent(DefaultAgent):
 
     def execute_actions(self, message: dict) -> list[dict]:
         # Override to handle user confirmation and confirm_exit, with try/finally to preserve partial outputs
+        self.n_consecutive_format_errors = 0  # User input can interrupt this step after a valid response.
         actions = message.get("extra", {}).get("actions", [])
         commands = [action["command"] for action in actions]
         outputs = []
