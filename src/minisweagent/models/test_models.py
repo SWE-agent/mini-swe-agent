@@ -248,6 +248,8 @@ class DeterministicResponseAPIToolcallModelConfig(BaseModel):
     """Template used to render the observation after executing an action."""
     multimodal_regex: str = ""
     """Regex to extract multimodal content. Empty string disables multimodal processing."""
+    query_text_output: str = "Summary of the work so far."
+    """Text returned by `query_text` (e.g., used for context compaction)."""
     context_window: int = 1_000_000
     """Max input tokens (used for context management)."""
 
@@ -259,6 +261,7 @@ class DeterministicResponseAPIToolcallModel:
         """Initialize with a list of Response API output messages to return in sequence."""
         self.config = DeterministicResponseAPIToolcallModelConfig(**kwargs)
         self.current_index = -1
+        self.query_text_inputs: list[list[dict]] = []
 
     @property
     def context_window(self) -> int:
@@ -271,6 +274,9 @@ class DeterministicResponseAPIToolcallModel:
             return self.query(messages, **kwargs)
         GLOBAL_MODEL_STATS.add(self.config.cost_per_call)
         return output
+
+    def query_text(self, messages: list[dict]) -> dict:
+        return _query_text(self, messages)
 
     def format_message(self, **kwargs) -> dict:
         """Format message in Responses API format."""
