@@ -38,6 +38,16 @@ def test_registry_context_window(tmp_path, monkeypatch, model_class, kwargs):
             model_class(model_name=model_name).context_window
 
 
+def test_litellm_context_window_with_custom_provider(tmp_path):
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        json.dumps({"openai/mswea-local": {"max_input_tokens": 8192, "litellm_provider": "openai", "mode": "chat"}})
+    )
+    kwargs = {"model_name": "mswea-local", "model_kwargs": {"custom_llm_provider": "openai"}}
+    assert LitellmModel(**kwargs, litellm_model_registry=registry).context_window == 8192
+    assert LitellmModel(**kwargs, context_window=4096).context_window == 4096
+
+
 @pytest.mark.parametrize(
     ("model_class", "model_name", "context_window"),
     [
