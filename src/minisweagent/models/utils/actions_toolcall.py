@@ -51,6 +51,7 @@ def parse_toolcall_actions(
             }
         )
     actions = []
+    seen_ids = set()
     for tool_call in tool_calls:
         error_msg = ""
         args = {}
@@ -62,6 +63,11 @@ def parse_toolcall_actions(
             error_msg += f"Unknown tool '{tool_call.function.name}'."
         if not isinstance(args, dict) or "command" not in args:
             error_msg += "Missing 'command' argument in bash tool call."
+        call_id = getattr(tool_call, "id", None)
+        if not error_msg and isinstance(call_id, str):
+            if call_id in seen_ids:
+                error_msg += "Duplicate tool call ID. Use a unique ID for each tool call."
+            seen_ids.add(call_id)
         if error_msg:
             raise FormatError(
                 {
