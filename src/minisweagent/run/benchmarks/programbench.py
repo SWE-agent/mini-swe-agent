@@ -2,7 +2,9 @@
 
 import concurrent.futures
 import copy
+import shlex
 import subprocess
+import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -51,13 +53,21 @@ def copy_submission(env, dest: Path, *, src: str = "/workspace") -> None:
         raise RuntimeError("copy_submission requires a Docker environment with container_id")
     dest.parent.mkdir(parents=True, exist_ok=True)
     container_tar = "/tmp/_submission.tar.gz"
-    env.execute({"command": f"tar -czf {container_tar} -C {src} ."})
-    subprocess.run(
-        [executable, "cp", f"{container_id}:{container_tar}", str(dest)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    result = env.execute({"command": f"tar -czf {container_tar} -C {shlex.quote(src)} ."})
+    if result["returncode"] != 0:
+        raise RuntimeError(
+            f"tar failed (exit {result['returncode']}): {result.get('exception_info') or result['output']}"
+        )
+    # The batch runner treats the presence of dest as a completed submission.
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        archive = Path(tmp) / dest.name
+        subprocess.run(
+            [executable, "cp", f"{container_id}:{container_tar}", str(archive)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        archive.replace(dest)
 
 
 def process_instance(
