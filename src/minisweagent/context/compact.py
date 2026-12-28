@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 
 from minisweagent.context._utils import N_PRESERVED_MESSAGES, estimate_context_tokens
+from minisweagent.models.utils.view_image import scrub_images_for_text
 
 DEFAULT_PROMPT_TEMPLATE = """\
 Your context window is almost full, so the conversation so far will be replaced by a summary that you write now.
@@ -61,7 +62,7 @@ class CompactContext:
             return messages
         agent.logger.info(f"Context at ~{tokens}/{context_window} tokens, compacting")
         request = agent.model.format_message(role="user", content=agent._render_template(self.config.prompt_template))
-        response = agent.model.query_text([*messages, request])
+        response = agent.model.query_text(scrub_images_for_text([*messages, request]))
         agent.n_calls += 1
         agent.cost += response.get("extra", {}).get("cost", 0.0)
         if not (summary := (response.get("content") or "").strip()):

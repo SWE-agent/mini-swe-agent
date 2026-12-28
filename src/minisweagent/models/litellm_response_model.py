@@ -15,6 +15,7 @@ from minisweagent.models.utils.actions_toolcall_response import (
     parse_toolcall_actions_response,
 )
 from minisweagent.models.utils.retry import retry
+from minisweagent.models.utils.view_image import VIEW_IMAGE_TOOL_RESPONSE_API
 
 logger = logging.getLogger("litellm_response_model")
 
@@ -56,11 +57,16 @@ class LitellmResponseModel(LitellmModel):
         return result
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
+        tools = (
+            [BASH_TOOL_RESPONSE_API, VIEW_IMAGE_TOOL_RESPONSE_API]
+            if self.config.enable_view_image
+            else [BASH_TOOL_RESPONSE_API]
+        )
         try:
             return litellm.responses(
                 model=self.config.model_name,
                 input=messages,
-                tools=[BASH_TOOL_RESPONSE_API],
+                tools=tools,
                 **(self.config.model_kwargs | kwargs),
             )
         except litellm.exceptions.AuthenticationError as e:
@@ -100,6 +106,7 @@ class LitellmResponseModel(LitellmModel):
             getattr(response, "output", []),
             format_error_template=self.config.format_error_template,
             template_kwargs={"finish_reason": finish_reason_from_responses_api(response)},
+            enable_view_image=self.config.enable_view_image,
         )
 
     def format_observation_messages(

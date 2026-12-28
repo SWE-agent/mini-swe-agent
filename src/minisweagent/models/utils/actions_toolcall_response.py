@@ -6,6 +6,7 @@ import time
 from jinja2 import StrictUndefined, Template
 
 from minisweagent.exceptions import FormatError
+from minisweagent.models.utils.view_image import make_view_image_action
 
 # OpenRouter/OpenAI Responses API uses a flat structure (no nested "function" key)
 BASH_TOOL_RESPONSE_API = {
@@ -67,7 +68,11 @@ def output_text_from_responses_api(response) -> str:
 
 
 def parse_toolcall_actions_response(
-    output: list, *, format_error_template: str, template_kwargs: dict | None = None
+    output: list,
+    *,
+    format_error_template: str,
+    template_kwargs: dict | None = None,
+    enable_view_image: bool = False,
 ) -> list[dict]:
     """Parse tool calls from a Responses API response output.
 
@@ -102,16 +107,27 @@ def parse_toolcall_actions_response(
             args = json.loads(tool_call.get("arguments", "{}"))
         except Exception as e:
             error_msg = f"Error parsing tool call arguments: {e}."
-        if tool_call.get("name") != "bash":
-            error_msg += f"Unknown tool '{tool_call.get('name')}'."
-        if not isinstance(args, dict) or "command" not in args:
-            error_msg += "Missing 'command' argument in bash tool call."
-        if error_msg:
+        name = tool_call.get("name")
+        call_id = tool_call.get("call_id") or tool_call.get("id")
+        parsed_action: dict | None = None
+        if name == "bash":
+            if not isinstance(args, dict) or "command" not in args:
+                error_msg += "Missing 'command' argument in bash tool call."
+            else:
+                parsed_action = {"command": args["command"], "tool_call_id": call_id}
+        elif enable_view_image and name == "view_image":
+            if not isinstance(args, dict) or not isinstance(args.get("path"), str) or not args["path"].strip():
+                error_msg += "Missing 'path' argument in view_image tool call."
+            else:
+                parsed_action = make_view_image_action(args["path"].strip(), call_id)
+        else:
+            error_msg += f"Unknown tool '{name}'."
+        if error_msg or parsed_action is None:
             error_text = Template(format_error_template, undefined=StrictUndefined).render(
                 error=error_msg.strip(), actions=[], has_tool_calls=True, **template_kwargs
             )
             raise FormatError(_format_error_message(error_text))
-        actions.append({"command": args["command"], "tool_call_id": tool_call.get("call_id") or tool_call.get("id")})
+        actions.append(parsed_action)
     return actions
 
 
@@ -128,6 +144,10 @@ def format_toolcall_observation_messages(
     padded_outputs = outputs + [not_executed] * (len(actions) - len(outputs))
     results = []
     for action, output in zip(actions, padded_outputs):
+        image_url = None
+        if action.get("image_mime") and output.get("returncode") == 0:
+            image_url = f"data:{action['image_mime']};base64,{''.join(output['output'].split())}"
+            output = {**output, "output": f"Loaded image: {action['image_path']}"}
         content = Template(observation_template, undefined=StrictUndefined).render(
             output=output, **(template_vars or {})
         )
@@ -140,13 +160,18 @@ def format_toolcall_observation_messages(
                 **output.get("extra", {}),
             },
         }
+        parts = (
+            [{"type": "input_text", "text": content}, {"type": "input_image", "image_url": image_url}]
+            if image_url
+            else None
+        )
         if "tool_call_id" in action:
             msg["type"] = "function_call_output"
             msg["call_id"] = action["tool_call_id"]
-            msg["output"] = content
+            msg["output"] = parts or content
         else:  # human issued commands
             msg["type"] = "message"
             msg["role"] = "user"
-            msg["content"] = [{"type": "input_text", "text": content}]
+            msg["content"] = parts or [{"type": "input_text", "text": content}]
         results.append(msg)
     return results
