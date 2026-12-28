@@ -67,7 +67,7 @@ class ContreeEnvironment(Environment):
         self.session = self._pull_image().session()
         if self.config.cwd_auto_create:
             self.execute(
-                action={"command": f"mkdir -p {self.config.cwd}"},
+                action={"command": f"mkdir -p -- {shlex.quote(self.config.cwd)}"},
                 cwd="/",
             )
 
@@ -85,7 +85,7 @@ class ContreeEnvironment(Environment):
 
     def execute(self, action: dict, cwd: str = "", *, timeout: int | None = None) -> ExecutionResult:
         """Execute a command in the environment and return the raw output."""
-        command = action.get("command")
+        command = action.get("command", "")
 
         env = {k: v for k in self.config.forward_env if (v := os.getenv(k)) is not None}
         env.update(self.config.env)
