@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 DEFAULT_MULTIMODAL_REGEX = (
-    r"(?s)<MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>(.+?)</CONTENT_TYPE>(.+?)</MSWEA_MULTIMODAL_CONTENT>"
+    r"(?s)<MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>(.*?)</CONTENT_TYPE>(.*?)</MSWEA_MULTIMODAL_CONTENT>"
 )
 
 
@@ -22,7 +22,7 @@ def _expand_content_string(*, content: str, pattern: str) -> list[dict]:
             result.append({"type": "text", "text": text_before})
         content_type = match.group(1).strip()
         extracted = match.group(2).strip()
-        if content_type == "image_url":
+        if content_type == "image_url" and extracted:
             result.append({"type": "image_url", "image_url": {"url": extracted}})
         last_end = match.end()
     text_after = content[last_end:]

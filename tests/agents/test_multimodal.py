@@ -175,6 +175,20 @@ def test_model_format_message_without_multimodal():
     assert result == {"role": "user", "content": "Hello world"}
 
 
+@pytest.mark.parametrize(("kind", "value"), [("image_url", ""), ("image_url", "  "), ("", "unused")])
+def test_empty_multimodal_fields_do_not_swallow_the_next_image(kind: str, value: str):
+    model = RequestyModel(model_name="test/model", multimodal_regex=DEFAULT_MULTIMODAL_REGEX)
+    content = (
+        f"<MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>{kind}</CONTENT_TYPE>{value}</MSWEA_MULTIMODAL_CONTENT>"
+        "Screenshot: "
+        "<MSWEA_MULTIMODAL_CONTENT><CONTENT_TYPE>image_url</CONTENT_TYPE>screen.png</MSWEA_MULTIMODAL_CONTENT>"
+    )
+    assert model.format_message(role="user", content=content)["content"] == [
+        {"type": "text", "text": "Screenshot: "},
+        {"type": "image_url", "image_url": {"url": "screen.png"}},
+    ]
+
+
 def test_unknown_content_type_ignored():
     """Test that unknown content types are ignored."""
     content = (
