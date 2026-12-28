@@ -33,6 +33,20 @@ installed packages, etc.) is unchanged. Continue working on the task from where 
 """
 
 
+def _summary_text(content: object) -> str:
+    if isinstance(content, str):
+        return content.strip()
+    if not isinstance(content, list):
+        return ""
+    return "".join(
+        block["text"]
+        for block in content
+        if isinstance(block, dict)
+        and block.get("type") in ("text", "output_text")
+        and isinstance(block.get("text"), str)
+    ).strip()
+
+
 class CompactContextConfig(BaseModel):
     threshold: float = 0.9
     """Compact once the context reaches this fraction of the model's context window."""
@@ -64,7 +78,7 @@ class CompactContext:
         response = agent.model.query_text([*messages, request])
         agent.n_calls += 1
         agent.cost += response.get("extra", {}).get("cost", 0.0)
-        if not (summary := (response.get("content") or "").strip()):
+        if not (summary := _summary_text(response.get("content"))):
             agent.logger.warning("Model returned an empty summary, skipping compaction")
             return messages
         agent.add_messages(
