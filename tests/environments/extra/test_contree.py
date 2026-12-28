@@ -1,5 +1,7 @@
 import os
 import shlex
+import subprocess
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -11,7 +13,7 @@ from minisweagent.environments.extra.contree import (
 from minisweagent.exceptions import Submitted
 
 
-def _make_env(**kwargs) -> ContreeEnvironment:
+def _make_env(*, cwd_auto_create: bool = False, **kwargs) -> ContreeEnvironment:
     """Create a ContreeEnvironment with mocked ConTree infra (no real API calls)."""
     mock_session = MagicMock()
     mock_session.run.return_value = mock_session
@@ -24,7 +26,7 @@ def _make_env(**kwargs) -> ContreeEnvironment:
         env = ContreeEnvironment(
             contree_config={"base_url": "http://fake", "token": "fake-token"},
             image="python:3.11",
-            cwd_auto_create=False,
+            cwd_auto_create=cwd_auto_create,
             **kwargs,
         )
 
@@ -37,6 +39,22 @@ def _setup_session(env: ContreeEnvironment, stdout: str = "", stderr: str = "", 
     env.session.stderr = stderr
     env.session.exit_code = exit_code
     env.session.run.return_value = env.session
+
+
+def test_auto_create_literal_working_directory(tmp_path: Path):
+    cwd = "-team's work $HOME"
+    env = _make_env(cwd=cwd, cwd_auto_create=True)
+    args = env.session.run.call_args.kwargs
+    assert args["cwd"] == "/"
+    subprocess.run(shlex.split(args["shell"]), cwd=tmp_path, check=True)
+    assert (tmp_path / cwd).is_dir()
+
+
+def test_execute_missing_command():
+    env = _make_env()
+    _setup_session(env)
+    assert env.execute({})["returncode"] == 0
+    assert shlex.split(env.session.run.call_args.kwargs["shell"]) == ["bash", "-c", ""]
 
 
 def test_execute_passes_correct_args_to_sdk():
