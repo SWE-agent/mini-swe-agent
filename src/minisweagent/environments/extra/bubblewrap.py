@@ -16,7 +16,6 @@ import platform
 import shutil
 import subprocess
 import tempfile
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -75,8 +74,7 @@ class BubblewrapEnvironment:
         """
         self.logger = logger or logging.getLogger("minisweagent.environment")
         self.config = config_class(**kwargs)
-        self.working_dir = Path(tempfile.gettempdir()) / f"minisweagent-{uuid.uuid4().hex[:8]}"
-        self.working_dir.mkdir(parents=True, exist_ok=True)
+        self.working_dir = Path(tempfile.mkdtemp(prefix="minisweagent-"))
 
     def execute(self, action: dict, cwd: str = "", *, timeout: int | None = None) -> dict[str, Any]:
         """Execute a command in the bubblewrap environment and return the result as a dict."""
@@ -130,8 +128,8 @@ class BubblewrapEnvironment:
             )
 
     def cleanup(self):
-        if self.working_dir.exists():
-            shutil.rmtree(self.working_dir)
+        if working_dir := getattr(self, "working_dir", None):
+            shutil.rmtree(working_dir, ignore_errors=True)
 
     def __del__(self):
         """Cleanup working_dir when object is destroyed."""
