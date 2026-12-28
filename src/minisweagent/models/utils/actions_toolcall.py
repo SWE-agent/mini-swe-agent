@@ -27,6 +27,20 @@ BASH_TOOL = {
 }
 
 
+def is_chat_completion(response: object) -> bool:
+    """Check the API envelope before billing or parsing the model's actions."""
+    if not isinstance(response, dict) or response.get("error") is not None:
+        return False
+    choices = response.get("choices")
+    return (
+        isinstance(choices, list)
+        and len(choices) > 0
+        and isinstance(choices[0], dict)
+        and choices[0].get("error") is None
+        and isinstance(choices[0].get("message"), dict)
+    )
+
+
 def parse_toolcall_actions(
     tool_calls: list, *, format_error_template: str, template_kwargs: dict | None = None
 ) -> list[dict]:

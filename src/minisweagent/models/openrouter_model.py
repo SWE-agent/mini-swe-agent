@@ -13,6 +13,7 @@ from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
+    is_chat_completion,
     parse_toolcall_actions,
 )
 from minisweagent.models.utils.anthropic_utils import _reorder_anthropic_thinking_blocks
@@ -150,13 +151,7 @@ class OpenRouterModel:
         }
 
     def _validate_response(self, response: dict) -> None:
-        choices = response.get("choices") if isinstance(response, dict) else None
-        if (
-            not isinstance(choices, list)
-            or not choices
-            or not isinstance(choices[0], dict)
-            or not isinstance(choices[0].get("message"), dict)
-        ):
+        if not is_chat_completion(response):
             raise OpenRouterAPIError(f"Invalid chat completion response: {response}")
 
     def _calculate_cost(self, response) -> dict[str, float]:

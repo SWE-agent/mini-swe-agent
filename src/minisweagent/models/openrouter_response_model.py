@@ -47,6 +47,7 @@ class OpenRouterResponseModel(OpenRouterModel):
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
                 response = self._query(self._prepare_messages_for_api(messages), **self.query_text_kwargs)
+                self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         return {
@@ -100,6 +101,7 @@ class OpenRouterResponseModel(OpenRouterModel):
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
                 response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         try:
@@ -115,6 +117,16 @@ class OpenRouterResponseModel(OpenRouterModel):
             "timestamp": time.time(),
         }
         return message
+
+    def _validate_response(self, response: dict) -> None:
+        output = response.get("output") if isinstance(response, dict) else None
+        if (
+            not isinstance(output, list)
+            or response.get("error") is not None
+            or response.get("status") == "failed"
+            or not all(isinstance(item, dict) and isinstance(item.get("type"), str) for item in output)
+        ):
+            raise OpenRouterAPIError(f"Invalid Responses API response: {response}")
 
     def _parse_actions(self, response: dict) -> list[dict]:
         return parse_toolcall_actions_response(
