@@ -1,8 +1,10 @@
+import gc
 import shutil
 import tempfile
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from minisweagent.environments.extra.bubblewrap import BubblewrapEnvironment, BubblewrapEnvironmentConfig
 
@@ -208,14 +210,22 @@ def test_bubblewrap_environment_working_directory_creation():
         env.cleanup()
 
 
-@pytest.mark.skipif(not shutil.which("bwrap"), reason="bubblewrap not available")
+@pytest.mark.filterwarnings("error::pytest.PytestUnraisableExceptionWarning")
+def test_bubblewrap_cleanup_after_failed_init():
+    with pytest.raises(ValidationError):
+        BubblewrapEnvironment(timeout="invalid")
+    gc.collect()
+
+
 def test_bubblewrap_environment_cleanup():
     """Test that cleanup properly removes working directory."""
     env = BubblewrapEnvironment()
     working_dir = env.working_dir
 
     assert working_dir.exists()
+    (working_dir / "file").touch()
 
+    env.cleanup()
     env.cleanup()
 
     assert not working_dir.exists()
