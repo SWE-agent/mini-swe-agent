@@ -9,6 +9,7 @@ actually ships — they're skipped via ``pytest.importorskip`` when not availabl
 """
 
 import json
+import subprocess
 import tarfile
 from unittest.mock import MagicMock, patch
 
@@ -93,6 +94,27 @@ def test_copy_submission_failed_tar_does_not_publish_archive(tmp_path, docker_en
     copy_submission(docker_env, dest, src="/workspace dir")
     with tarfile.open(dest, "r:gz") as tf:
         assert tf.extractfile("./file.txt").read() == b"hello\n"
+
+
+@pytest.mark.slow
+def test_copy_submission_preserves_previous_archive_on_copy_failure(tmp_path, docker_env):
+    resource = pytest.importorskip("resource")
+    dest = tmp_path / "submission.tar.gz"
+    docker_env.execute({"command": "mkdir /workspace && head -c 65536 /dev/urandom > /workspace/data"})
+    copy_submission(docker_env, dest)
+    original = dest.read_bytes()
+    assert len(original) > 4096
+
+    # Limit the host-side copy while tar runs unrestricted inside the container.
+    limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+    try:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (4096, limits[1]))
+        with pytest.raises(subprocess.CalledProcessError):
+            copy_submission(docker_env, dest)
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+    assert dest.read_bytes() == original
+    assert list(tmp_path.iterdir()) == [dest]
 
 
 def test_copy_submission_rejects_non_docker_env(tmp_path):
