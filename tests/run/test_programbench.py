@@ -82,6 +82,19 @@ def test_copy_submission_real_container(tmp_path, docker_env):
     assert contents["./other.txt"].strip() == "world"
 
 
+@pytest.mark.slow
+def test_copy_submission_failed_tar_does_not_publish_archive(tmp_path, docker_env):
+    dest = tmp_path / "submission.tar.gz"
+    with pytest.raises(RuntimeError, match="missing"):
+        copy_submission(docker_env, dest, src="/missing")
+    assert not dest.exists()
+
+    docker_env.execute({"command": "mkdir '/workspace dir' && echo hello > '/workspace dir/file.txt'"})
+    copy_submission(docker_env, dest, src="/workspace dir")
+    with tarfile.open(dest, "r:gz") as tf:
+        assert tf.extractfile("./file.txt").read() == b"hello\n"
+
+
 def test_copy_submission_rejects_non_docker_env(tmp_path):
     """No live container needed for this guardrail check."""
     env = MagicMock(spec=["execute"])
