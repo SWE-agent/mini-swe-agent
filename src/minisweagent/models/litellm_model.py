@@ -20,6 +20,7 @@ from minisweagent.models.utils.anthropic_utils import _reorder_anthropic_thinkin
 from minisweagent.models.utils.cache_control import set_cache_control
 from minisweagent.models.utils.openai_multimodal import expand_multimodal_content
 from minisweagent.models.utils.retry import retry
+from minisweagent.models.utils.view_image import VIEW_IMAGE_TOOL
 
 logger = logging.getLogger("litellm_model")
 
@@ -46,6 +47,8 @@ class LitellmModelConfig(BaseModel):
     """Template used to render the observation after executing an action."""
     multimodal_regex: str = ""
     """Regex to extract multimodal content. Empty string disables multimodal processing."""
+    enable_view_image: bool = False
+    """Enable the `view_image` tool alongside `bash` for inspecting local images."""
 
 
 class LitellmModel:
@@ -74,11 +77,12 @@ class LitellmModel:
             raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
+        tools = [BASH_TOOL, VIEW_IMAGE_TOOL] if self.config.enable_view_image else [BASH_TOOL]
         try:
             return litellm.completion(
                 model=self.config.model_name,
                 messages=messages,
-                tools=[BASH_TOOL],
+                tools=tools,
                 **(self.config.model_kwargs | kwargs),
             )
         except litellm.exceptions.AuthenticationError as e:
@@ -157,6 +161,7 @@ class LitellmModel:
             tool_calls,
             format_error_template=self.config.format_error_template,
             template_kwargs={"finish_reason": response.choices[0].finish_reason},
+            enable_view_image=self.config.enable_view_image,
         )
 
     def format_message(self, **kwargs) -> dict:

@@ -7,6 +7,7 @@ from jinja2 import StrictUndefined, Template
 
 from minisweagent.exceptions import FormatError
 from minisweagent.models.utils.openai_multimodal import expand_multimodal_content
+from minisweagent.models.utils.view_image import make_view_image_action
 
 BASH_TOOL = {
     "type": "function",
@@ -28,7 +29,11 @@ BASH_TOOL = {
 
 
 def parse_toolcall_actions(
-    tool_calls: list, *, format_error_template: str, template_kwargs: dict | None = None
+    tool_calls: list,
+    *,
+    format_error_template: str,
+    template_kwargs: dict | None = None,
+    enable_view_image: bool = False,
 ) -> list[dict]:
     """Parse tool calls from the response. Raises FormatError if unknown tool or invalid args.
 
@@ -58,11 +63,21 @@ def parse_toolcall_actions(
             args = json.loads(tool_call.function.arguments)
         except Exception as e:
             error_msg = f"Error parsing tool call arguments: {e}."
-        if tool_call.function.name != "bash":
-            error_msg += f"Unknown tool '{tool_call.function.name}'."
-        if not isinstance(args, dict) or "command" not in args:
-            error_msg += "Missing 'command' argument in bash tool call."
-        if error_msg:
+        name = tool_call.function.name
+        parsed_action: dict | None = None
+        if name == "bash":
+            if not isinstance(args, dict) or "command" not in args:
+                error_msg += "Missing 'command' argument in bash tool call."
+            else:
+                parsed_action = {"command": args["command"], "tool_call_id": tool_call.id}
+        elif enable_view_image and name == "view_image":
+            if not isinstance(args, dict) or not isinstance(args.get("path"), str) or not args["path"].strip():
+                error_msg += "Missing 'path' argument in view_image tool call."
+            else:
+                parsed_action = make_view_image_action(args["path"].strip(), tool_call.id)
+        else:
+            error_msg += f"Unknown tool '{name}'."
+        if error_msg or parsed_action is None:
             raise FormatError(
                 {
                     "role": "user",
@@ -72,7 +87,7 @@ def parse_toolcall_actions(
                     "extra": {"interrupt_type": "FormatError"},
                 }
             )
-        actions.append({"command": args["command"], "tool_call_id": tool_call.id})
+        actions.append(parsed_action)
     return actions
 
 
@@ -88,7 +103,11 @@ def format_toolcall_observation_messages(
     not_executed = {"output": "", "returncode": -1, "exception_info": "action was not executed"}
     padded_outputs = outputs + [not_executed] * (len(actions) - len(outputs))
     results = []
+    image_urls: list[str] = []
     for action, output in zip(actions, padded_outputs):
+        if action.get("image_mime") and output.get("returncode") == 0:
+            image_urls.append(f"data:{action['image_mime']};base64,{''.join(output['output'].split())}")
+            output = {**output, "output": f"Loaded image: {action['image_path']}"}
         content = Template(observation_template, undefined=StrictUndefined).render(
             output=output, **(template_vars or {})
         )
@@ -110,4 +129,6 @@ def format_toolcall_observation_messages(
         if multimodal_regex:
             msg = expand_multimodal_content(msg, pattern=multimodal_regex)
         results.append(msg)
+    for url in image_urls:
+        results.append({"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}}]})
     return results
