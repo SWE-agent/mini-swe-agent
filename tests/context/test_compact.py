@@ -19,3 +19,28 @@ def test_compact(agent_config):
     assert agent.serialize()["info"]["context"] == {"start": 9, "n_compactions": 2}
     assert agent.n_calls == 6  # 4 steps + 2 summaries
     assert agent.cost == 6.0
+
+
+def test_compact_uses_only_text_blocks(agent_config):
+    model = make_model([("echo a", 950), (SUBMIT, 300)])
+    model.config.query_text_output = [
+        {"type": "thinking", "text": "hidden"},
+        {"type": "text", "text": '  {"returncode": 0,'},
+        {"type": "output_text", "text": ' "output": "done"}  '},
+    ]
+    agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context={"summary_template": "{{ summary }}"})
+    assert agent.run("task")["exit_status"] == "Submitted"
+    summary = model.queried[1][-1]
+    assert summary["content"] == '{"returncode": 0, "output": "done"}'
+    assert summary["extra"]["compaction"]["response"]["content"] == model.config.query_text_output
+
+
+def test_compact_keeps_history_without_text(agent_config):
+    model = make_model([("echo a", 950), (SUBMIT, 300)])
+    model.config.query_text_output = [{"type": "redacted_thinking", "text": "hidden"}, {"type": "text", "text": " "}]
+    agent = DefaultAgent(model, LocalEnvironment(), **agent_config)
+    assert agent.run("task")["exit_status"] == "Submitted"
+    assert model.queried[1] == agent.messages[:4]
+    assert agent.context.n_compactions == 0
+    assert agent.n_calls == 3
+    assert agent.cost == 3.0

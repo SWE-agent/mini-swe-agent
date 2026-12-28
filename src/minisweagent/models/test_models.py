@@ -178,7 +178,7 @@ class DeterministicToolcallModelConfig(BaseModel):
     """Template used to render the observation after executing an action."""
     multimodal_regex: str = ""
     """Regex to extract multimodal content. Empty string disables multimodal processing."""
-    query_text_output: str = "Summary of the work so far."
+    query_text_output: str | list[dict] = "Summary of the work so far."
     """Text returned by `query_text` (e.g., used for context compaction)."""
     context_window: int = 1_000_000
     """Max input tokens (used for context management)."""
