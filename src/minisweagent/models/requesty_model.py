@@ -13,6 +13,7 @@ from minisweagent.models import GLOBAL_MODEL_STATS
 from minisweagent.models.utils.actions_toolcall import (
     BASH_TOOL,
     format_toolcall_observation_messages,
+    is_chat_completion,
     parse_toolcall_actions,
 )
 from minisweagent.models.utils.anthropic_utils import _reorder_anthropic_thinking_blocks
@@ -117,6 +118,7 @@ class RequestyModel:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
                 response = self._query(self._prepare_messages_for_api(messages), **kwargs)
+                self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         try:
@@ -140,6 +142,7 @@ class RequestyModel:
         for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
             with attempt:
                 response = self._query(self._prepare_messages_for_api(messages), tool_choice="none")
+                self._validate_response(response)
         cost_output = self._calculate_cost(response)
         GLOBAL_MODEL_STATS.add(cost_output["cost"])
         return {
@@ -147,6 +150,10 @@ class RequestyModel:
             "content": response["choices"][0]["message"].get("content") or "",
             "extra": {"response": response, **cost_output, "timestamp": time.time()},
         }
+
+    def _validate_response(self, response: dict) -> None:
+        if not is_chat_completion(response):
+            raise RequestyAPIError(f"Invalid chat completion response: {response}")
 
     def _calculate_cost(self, response) -> dict[str, float]:
         usage = response.get("usage", {})
