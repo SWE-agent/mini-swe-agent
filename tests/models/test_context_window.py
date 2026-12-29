@@ -42,6 +42,7 @@ def test_registry_context_window(tmp_path, monkeypatch, model_class, kwargs):
     ("model_class", "model_name", "context_window"),
     [
         (OpenRouterModel, "openai/gpt-5", 272_000),  # max prompt tokens, less than the 400k context length
+        (OpenRouterModel, "openrouter/free", 200_000),  # router with no individual provider endpoints
         (RequestyModel, "openai/gpt-4o-mini", 128_000),
     ],
 )
