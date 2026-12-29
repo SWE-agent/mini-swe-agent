@@ -286,6 +286,44 @@ An agent that validates actions before execution (also an example of how to use 
     )
     ```
 
+### Inspect context compaction in a saved trajectory
+
+Why did four agent steps use six model calls? [Context compaction](yaml_configuration.md#context-management)
+uses an extra call each time the agent asks the model for a summary. The saved [trajectory](../usage/output_files.md)
+keeps the original messages, so you can check what each summary replaced without rerunning the agent.
+
+Replace `run.traj.json` with the path to your saved trajectory.
+
+```python
+import json
+from pathlib import Path
+
+traj = json.loads(Path("run.traj.json").read_text(encoding="utf-8"))
+info = traj["info"]
+print("Model calls:", info["model_stats"]["api_calls"])
+print("Compactions:", info.get("context", {}).get("n_compactions", 0))
+
+for i, message in enumerate(traj["messages"]):
+    if compaction := message.get("extra", {}).get("compaction"):
+        start, stop = compaction["replaced_messages"]
+        print(f"messages[{i}] summarizes messages[{start}:{stop}]")
+```
+
+In this example, the agent compacted its history twice.
+
+```text
+Model calls: 6
+Compactions: 2
+messages[6] summarizes messages[2:6]
+messages[9] summarizes messages[6:9]
+```
+
+The first summary covers messages 2 through 5. The second includes the first summary at index 6.
+With the default context manager, `info.context.start` now points to the latest summary at index 9.
+
+An empty summary still counts toward `api_calls`, but the agent keeps the current context and leaves
+`n_compactions` unchanged.
+
 ### Running mini-swe-agent on Ray
 
 [This blog post](https://www.anyscale.com/blog/massively-parallel-agentic-simulations-with-ray)
