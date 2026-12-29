@@ -16,6 +16,11 @@ _ENVIRONMENT_MAPPING = {
 }
 
 
+def get_environment_alias(spec: str) -> str:
+    """Return the short name for a built-in environment path, leaving other specs unchanged."""
+    return next((name for name, path in _ENVIRONMENT_MAPPING.items() if path == spec), spec)
+
+
 def get_environment_class(spec: str) -> type[Environment]:
     full_path = _ENVIRONMENT_MAPPING.get(spec, spec)
     try:
