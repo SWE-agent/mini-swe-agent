@@ -31,6 +31,7 @@ flowchart TD
 
     subgraph query["<b><code>Agent.query()</code></b><br>Also checks for cost limits</br><br></br>"]
         direction TB
+        Q2["<b><code>Context manager</code></b>"] --> Q3
         Q3["<b><code>Model.query</code></b>"] --> Q4["<b><code>Agent.add_messages</code></b>"]
     end
 
@@ -67,7 +68,7 @@ def step(self) -> list[dict]:
 
 It does the following:
 
-1. Queries the model for a response based on the current messages (`DefaultAgent.query`, calling `Model.query`)
+1. Uses the context manager to select the messages sent to the model (`DefaultAgent.query`, calling `Model.query`)
 2. Executes all actions in the response (`DefaultAgent.execute_actions`, calling `Environment.execute` for each action)
 3. Formats the observation messages via `Model.format_observation_messages`
 4. Adds the observations to the messages
@@ -77,7 +78,7 @@ Here's `query`:
 ```python
 def query(self) -> dict:
     # ... limit checks ...
-    message = self.model.query(self.messages)
+    message = self.model.query(self.context(self))
     self.add_messages(message)
     return message
 ```
