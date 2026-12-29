@@ -48,7 +48,7 @@ Trajectory files contain the full history of an agent run, including all message
 ```
 
 
-Messages follow the [OpenAI chat format](https://platform.openai.com/docs/api-reference/chat) with an additional `extra` field for mini-SWE-agent metadata. Models may add other fields to messages (e.g., `tool_calls`, `reasoning_content`).
+Messages follow the [OpenAI chat format](https://platform.openai.com/docs/api-reference/chat) with an additional `extra` field for mini-SWE-agent metadata. Models may add other fields to messages (e.g., `tool_calls`, `reasoning_content`). The terminal message uses the mini-SWE-agent-specific `exit` role; `extra.exit_status` records the termination status.
 
 !!! note "Toolcall models"
     When using toolcall-based models (e.g., `LitellmToolcallModel`), the roles differ slightly: assistant messages include `tool_calls` instead of content, and observation messages use `role: "tool"` with a `tool_call_id` field.
@@ -84,8 +84,8 @@ Messages follow the [OpenAI chat format](https://platform.openai.com/docs/api-re
 
 // Final message (when agent submits)
 {
-  "role": "user",
-  "content": "",
+  "role": "exit",
+  "content": "diff --git a/file.py...",
   "extra": {
     "exit_status": "Submitted",
     "submission": "diff --git a/file.py..."
