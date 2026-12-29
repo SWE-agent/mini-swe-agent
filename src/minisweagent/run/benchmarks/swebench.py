@@ -18,7 +18,7 @@ from rich.live import Live
 
 from minisweagent import Environment
 from minisweagent.config import builtin_config_dir, get_config_from_spec
-from minisweagent.environments import get_environment
+from minisweagent.environments import get_environment, get_environment_alias
 from minisweagent.models import get_model
 from minisweagent.run.benchmarks.utils.batch_progress import RunBatchProgressManager
 from minisweagent.run.benchmarks.utils.common import ProgressTrackingAgent
@@ -78,7 +78,7 @@ def get_swebench_docker_image_name(instance: dict) -> str:
 
 def get_sb_environment(config: dict, instance: dict) -> Environment:
     env_config = {**config.get("environment", {})}
-    env_config["environment_class"] = env_config.get("environment_class", "docker")
+    env_config["environment_class"] = get_environment_alias(env_config.get("environment_class", "docker"))
     image_name = get_swebench_docker_image_name(instance)
     if env_config["environment_class"] in ["docker", "swerex_docker", "swerex_modal"]:
         env_config["image"] = image_name

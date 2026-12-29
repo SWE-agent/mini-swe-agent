@@ -118,9 +118,20 @@ def test_get_sb_environment_runs_startup_command_as_dict():
     fake_env.execute.assert_called_once_with({"command": "echo repo1__test1"})
 
 
-def test_get_sb_environment_does_not_mutate_shared_config():
+@pytest.mark.parametrize(
+    ("spec", "options", "expected_image"),
+    [
+        ("docker", {}, "custom/image:tag"),
+        ("minisweagent.environments.docker.DockerEnvironment", {}, "custom/image:tag"),
+        ("minisweagent.environments.docker.DockerEnvironment", {"image": "fallback"}, "custom/image:tag"),
+        ("minisweagent.environments.extra.swerex_docker.SwerexDockerEnvironment", {}, "custom/image:tag"),
+        ("minisweagent.environments.singularity.SingularityEnvironment", {}, "docker://custom/image:tag"),
+        ("other.module.DockerEnvironment", {"image": "fallback"}, "fallback"),
+    ],
+)
+def test_get_sb_environment_does_not_mutate_shared_config(spec, options, expected_image):
     """The config dict is shared across worker threads, so resolving the per-instance image must not mutate it."""
-    config = {"environment": {"environment_class": "docker"}}
+    config = {"environment": {"environment_class": spec, **options}}
     instance = {"instance_id": "repo1__test1", "image_name": "custom/image:tag"}
 
     with patch(
@@ -128,8 +139,8 @@ def test_get_sb_environment_does_not_mutate_shared_config():
     ) as mock_get_environment:
         get_sb_environment(config, instance)
 
-    assert mock_get_environment.call_args.args[0]["image"] == "custom/image:tag"
-    assert "image" not in config["environment"]
+    assert mock_get_environment.call_args.args[0].get("image") == expected_image
+    assert config == {"environment": {"environment_class": spec, **options}}
 
 
 def test_get_sb_environment_sets_image_for_swerex_docker():
