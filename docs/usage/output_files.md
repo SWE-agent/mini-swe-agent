@@ -13,6 +13,7 @@
 !!! tip "Viewing trajectory files"
 
     Use the [inspector](inspector.md) to browse trajectory files interactively.
+    The [compaction example](../advanced/cookbook.md#inspect-context-compaction-in-a-saved-trajectory) shows which messages each summary replaced.
 
 Trajectory files contain the full history of an agent run, including all messages, configuration, and metadata.
 
