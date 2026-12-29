@@ -38,7 +38,9 @@ class RouletteModel:
         return response
 
     def query_text(self, messages: list[dict]) -> dict:
-        return self.select_model().query_text(messages)
+        model = self.select_model()
+        self._n_calls += 1
+        return model.query_text(messages)
 
     def serialize(self) -> dict:
         return {
