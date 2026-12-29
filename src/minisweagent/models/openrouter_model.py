@@ -74,7 +74,11 @@ class OpenRouterModel:
             response = requests.get(
                 f"https://openrouter.ai/api/v1/models/{self.config.model_name}/endpoints", timeout=60
             )
-            return max(x.get("max_prompt_tokens") or x["context_length"] for x in response.json()["data"]["endpoints"])
+            if endpoints := response.json()["data"]["endpoints"]:
+                return max(x.get("max_prompt_tokens") or x["context_length"] for x in endpoints)
+            # Routers like openrouter/free have no provider endpoints but advertise a context length in the catalog.
+            models = requests.get("https://openrouter.ai/api/v1/models", timeout=60).json()["data"]
+            return int(next(m["context_length"] for m in models if m["id"] == self.config.model_name))
         except Exception as e:
             raise ValueError("Please set `model.context_window`.") from e
 
