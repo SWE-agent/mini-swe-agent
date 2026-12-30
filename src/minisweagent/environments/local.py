@@ -1,7 +1,9 @@
 import os
 import platform
+import select
 import signal
 import subprocess
+import time
 from typing import Any
 
 from pydantic import BaseModel
@@ -69,24 +71,47 @@ class LocalEnvironment:
         }
 
 
+def _read_available(fd: int, chunks: list[bytes], wait: float) -> bool:
+    if not select.select([fd], [], [], wait)[0]:
+        return False
+    if data := os.read(fd, 4096):
+        chunks.append(data)
+        return False
+    return True
+
+
+def _drain_stdout(fd: int, chunks: list[bytes]) -> None:
+    while not _read_available(fd, chunks, 0):
+        if not select.select([fd], [], [], 0)[0]:
+            break
+
+
 def _run(command: str, cwd: str, env: dict[str, str], timeout: int) -> subprocess.CompletedProcess[str]:
     """Like subprocess.run, but kills the whole process group on timeout so no children are orphaned."""
     process = subprocess.Popen(
         command,
         shell=True,
-        text=True,
         cwd=cwd,
         env=env,
-        encoding="utf-8",
-        errors="replace",
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         start_new_session=os.name == "posix",
     )
-    try:
-        stdout, _ = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        os.killpg(process.pid, signal.SIGKILL) if os.name == "posix" else process.kill()
-        stdout, _ = process.communicate()
-        raise subprocess.TimeoutExpired(command, timeout, output=stdout)
+    assert process.stdout is not None
+    fd = process.stdout.fileno()
+    chunks: list[bytes] = []
+    deadline = time.monotonic() + timeout
+    while process.poll() is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            os.killpg(process.pid, signal.SIGKILL) if os.name == "posix" else process.kill()
+            process.wait()
+            _drain_stdout(fd, chunks)
+            stdout = b"".join(chunks).decode("utf-8", errors="replace")
+            process.stdout.close()
+            raise subprocess.TimeoutExpired(command, timeout, output=stdout)
+        _read_available(fd, chunks, min(0.1, remaining))
+    _drain_stdout(fd, chunks)
+    stdout = b"".join(chunks).decode("utf-8", errors="replace")
+    process.stdout.close()
     return subprocess.CompletedProcess(command, process.returncode, stdout=stdout)

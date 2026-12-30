@@ -134,6 +134,22 @@ def test_local_environment_timeout():
     assert result["extra"]["exception_type"] == "TimeoutExpired"
 
 
+def test_local_environment_returns_when_background_child_holds_stdout(tmp_path):
+    """A finished shell must not be treated as timed out just because a background child still holds stdout."""
+    pid_file = tmp_path / "bg.pid"
+    env = LocalEnvironment(timeout=1)
+    started = time.monotonic()
+    try:
+        result = env.execute({"command": f"sleep 30 & echo $! > {shlex.quote(str(pid_file))}; echo done"})
+        assert time.monotonic() - started < 1
+        assert result["returncode"] == 0
+        assert "done" in result["output"]
+        assert result["exception_info"] == ""
+    finally:
+        if pid_file.is_file() and (content := pid_file.read_text().strip()):
+            _kill_process_if_running(int(content))
+
+
 @pytest.mark.skipif(os.name == "nt", reason="process groups are POSIX-specific")
 def test_local_environment_timeout_kills_child_process():
     """Test that timeout kills shell-spawned child processes."""
