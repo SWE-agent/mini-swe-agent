@@ -71,23 +71,44 @@ class LocalEnvironment:
         }
 
 
-def _read_available(fd: int, chunks: list[bytes], wait: float) -> bool:
-    if not select.select([fd], [], [], wait)[0]:
-        return False
-    if data := os.read(fd, 4096):
+def _decode_stdout(data: bytes) -> str:
+    return data.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _read_available(fd: int, chunks: list[bytes], wait: float) -> None:
+    if select.select([fd], [], [], wait)[0] and (data := os.read(fd, 4096)):
         chunks.append(data)
-        return False
-    return True
 
 
 def _drain_stdout(fd: int, chunks: list[bytes]) -> None:
-    while not _read_available(fd, chunks, 0):
-        if not select.select([fd], [], [], 0)[0]:
+    while select.select([fd], [], [], 0)[0]:
+        if not (data := os.read(fd, 4096)):
             break
+        chunks.append(data)
 
 
 def _run(command: str, cwd: str, env: dict[str, str], timeout: int) -> subprocess.CompletedProcess[str]:
     """Like subprocess.run, but kills the whole process group on timeout so no children are orphaned."""
+    if os.name != "posix":
+        process = subprocess.Popen(
+            command,
+            shell=True,
+            text=True,
+            cwd=cwd,
+            env=env,
+            encoding="utf-8",
+            errors="replace",
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            stdout, _ = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            stdout, _ = process.communicate()
+            raise subprocess.TimeoutExpired(command, timeout, output=stdout)
+        return subprocess.CompletedProcess(command, process.returncode, stdout=stdout)
+
     process = subprocess.Popen(
         command,
         shell=True,
@@ -95,7 +116,7 @@ def _run(command: str, cwd: str, env: dict[str, str], timeout: int) -> subproces
         env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        start_new_session=os.name == "posix",
+        start_new_session=True,
     )
     assert process.stdout is not None
     fd = process.stdout.fileno()
@@ -104,14 +125,12 @@ def _run(command: str, cwd: str, env: dict[str, str], timeout: int) -> subproces
     while process.poll() is None:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            os.killpg(process.pid, signal.SIGKILL) if os.name == "posix" else process.kill()
+            os.killpg(process.pid, signal.SIGKILL)
             process.wait()
             _drain_stdout(fd, chunks)
-            stdout = b"".join(chunks).decode("utf-8", errors="replace")
             process.stdout.close()
-            raise subprocess.TimeoutExpired(command, timeout, output=stdout)
+            raise subprocess.TimeoutExpired(command, timeout, output=_decode_stdout(b"".join(chunks)))
         _read_available(fd, chunks, min(0.1, remaining))
     _drain_stdout(fd, chunks)
-    stdout = b"".join(chunks).decode("utf-8", errors="replace")
     process.stdout.close()
-    return subprocess.CompletedProcess(command, process.returncode, stdout=stdout)
+    return subprocess.CompletedProcess(command, process.returncode, stdout=_decode_stdout(b"".join(chunks)))

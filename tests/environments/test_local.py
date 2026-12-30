@@ -134,6 +134,7 @@ def test_local_environment_timeout():
     assert result["extra"]["exception_type"] == "TimeoutExpired"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="process groups are POSIX-specific")
 def test_local_environment_returns_when_background_child_holds_stdout(tmp_path):
     """A finished shell must not be treated as timed out just because a background child still holds stdout."""
     pid_file = tmp_path / "bg.pid"
@@ -243,6 +244,7 @@ def test_local_environment_multiline_output():
     assert "line1" in output_lines[0]
     assert "line2" in output_lines[1]
     assert "line3" in output_lines[2]
+    assert env.execute({"command": "printf 'a\\r\\nb\\rc'"})["output"] == "a\nb\nc"
 
 
 def test_local_environment_file_operations():
