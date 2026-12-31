@@ -90,7 +90,7 @@ def format_toolcall_observation_messages(
     results = []
     for action, output in zip(actions, padded_outputs):
         content = Template(observation_template, undefined=StrictUndefined).render(
-            output=output, **(template_vars or {})
+            **((template_vars or {}) | {"output": output})
         )
         msg = {
             "content": content,

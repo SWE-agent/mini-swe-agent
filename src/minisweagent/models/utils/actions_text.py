@@ -51,7 +51,7 @@ def format_observation_messages(
     results = []
     for output in outputs:
         content = Template(observation_template, undefined=StrictUndefined).render(
-            output=output, **(template_vars or {})
+            **((template_vars or {}) | {"output": output})
         )
         msg: dict = {
             "role": "user",
