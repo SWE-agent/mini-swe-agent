@@ -28,7 +28,7 @@ def test_sonnet_4_cache_control_integration():
     with patch("minisweagent.models.litellm_model.litellm.completion") as mock_completion:
         mock_completion.return_value = _mock_litellm_completion("```mswea_bash_command\necho 'I can help!'\n```")
 
-        with patch("minisweagent.models.litellm_model.litellm.cost_calculator.completion_cost") as mock_cost:
+        with patch("minisweagent.models.litellm_model.litellm.completion_cost") as mock_cost:
             mock_cost.return_value = 0.001
 
             # This is the key test: get_model with anthropic name should enable cache control
@@ -78,7 +78,7 @@ def test_get_model_anthropic_applies_cache_control(model_name):
     with patch("minisweagent.models.litellm_model.litellm.completion") as mock_completion:
         mock_completion.return_value = _mock_litellm_completion("```mswea_bash_command\necho 'help code'\n```")
 
-        with patch("minisweagent.models.litellm_model.litellm.cost_calculator.completion_cost") as mock_cost:
+        with patch("minisweagent.models.litellm_model.litellm.completion_cost") as mock_cost:
             mock_cost.return_value = 0.001
 
             # Get model through get_model - this should auto-configure cache control
@@ -136,7 +136,7 @@ def test_get_model_non_anthropic_no_cache_control(model_name):
     with patch("minisweagent.models.litellm_model.litellm.completion") as mock_completion:
         mock_completion.return_value = _mock_litellm_completion("```mswea_bash_command\necho hello\n```")
 
-        with patch("minisweagent.models.litellm_model.litellm.cost_calculator.completion_cost") as mock_cost:
+        with patch("minisweagent.models.litellm_model.litellm.completion_cost") as mock_cost:
             mock_cost.return_value = 0.001
 
             # Get model through get_model - should NOT auto-configure cache control

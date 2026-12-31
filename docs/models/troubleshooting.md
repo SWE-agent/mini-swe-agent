@@ -65,6 +65,17 @@ Take a look at the model registry section of the [local models](local_models.md)
 
 Another common mistake is to not include any or the correct provider in the model name (e.g., `gemini-2.0-flash` instead of `gemini/gemini-2.0-flash`).
 
+### Unknown context window
+
+```
+ValueError: Please set `model.context_window`.
+```
+
+mini-SWE-agent compacts the conversation before it gets too long for the model, so it needs to know the model's context window.
+It looks it up (LiteLLM's model registry, OpenRouter's and Requesty's model APIs), but not every model is listed (e.g., local models).
+Either set it explicitly (e.g., `-c model.context_window=128000`), add `max_input_tokens` to your [model registry](local_models.md) entry,
+or turn off compaction with `-c agent.context.context_class=full`.
+
 ## Temperature not supported
 
 Some models (like `o1`, `o3`, `GPT-5` etc.) do not support temperature. The default config no longer specifies a temperature value, so this should work out of the box now.

@@ -32,6 +32,20 @@ You can find the full list of options in the [API reference](../reference/agents
 To use a different agent class, you can set the `agent_class` key to the name of the agent class you want to use
 or even to an import path (to use your own custom agent class even if it is not yet part of the mini-SWE-agent package).
 
+### Context management
+
+By default, the agent compacts the conversation once it reaches 90% of the model's context window:
+it asks the model to summarize the work so far and continues from that summary.
+The context window comes from the model (see [here](../models/troubleshooting.md#unknown-context-window) if it is unknown).
+You can change this with the `context` key:
+
+```yaml
+agent:
+  context:
+    context_class: compact  # default. Alternatives: truncate (drop the oldest turns), full (always send everything)
+    threshold: 0.9
+```
+
 ### Prompt templates
 
 We use [Jinja2](https://jinja.palletsprojects.com/) to render templates (e.g., the instance template).

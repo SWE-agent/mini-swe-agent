@@ -19,6 +19,11 @@ class RouletteModel:
         self.models = [get_model(config=config) for config in self.config.model_kwargs]
         self._n_calls = 0
 
+    @property
+    def context_window(self) -> int:
+        """Smallest context window of all models."""
+        return min(model.context_window for model in self.models)
+
     def get_template_vars(self, **kwargs) -> dict:
         return self.config.model_dump()
 
@@ -31,6 +36,9 @@ class RouletteModel:
         response = model.query(*args, **kwargs)
         response["model_name"] = model.config.model_name
         return response
+
+    def query_text(self, messages: list[dict]) -> dict:
+        return self.select_model().query_text(messages)
 
     def serialize(self) -> dict:
         return {

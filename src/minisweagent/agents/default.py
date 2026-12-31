@@ -12,6 +12,7 @@ from jinja2 import StrictUndefined, Template
 from pydantic import BaseModel
 
 from minisweagent import Environment, Model, __version__
+from minisweagent.context import get_context_manager
 from minisweagent.exceptions import FormatError, InterruptAgentFlow, LimitsExceeded, TimeExceeded
 from minisweagent.utils.serialize import recursive_merge
 
@@ -33,6 +34,8 @@ class AgentConfig(BaseModel):
     """Exit after this many format errors in a row (0 = no limit)."""
     output_path: Path | None = None
     """Save the trajectory to this path."""
+    context: dict = {}
+    """Context management config (see `minisweagent.context`). Compacts by default, use `{"context_class": "full"}` to always send the full history."""
 
 
 class DefaultAgent:
@@ -48,6 +51,7 @@ class DefaultAgent:
         self.n_calls = 0
         self.n_consecutive_format_errors = 0
         self._start_time = time.time()
+        self.context = get_context_manager(self.config.context)
 
     def get_template_vars(self, **kwargs) -> dict:
         return recursive_merge(
@@ -63,8 +67,8 @@ class DefaultAgent:
             kwargs,
         )
 
-    def _render_template(self, template: str) -> str:
-        return Template(template, undefined=StrictUndefined).render(**self.get_template_vars())
+    def _render_template(self, template: str, **kwargs) -> str:
+        return Template(template, undefined=StrictUndefined).render(**self.get_template_vars(**kwargs))
 
     def add_messages(self, *messages: dict) -> list[dict]:
         self.logger.debug(messages)  # set log level to debug to see
@@ -146,7 +150,7 @@ class DefaultAgent:
                 }
             )
         self.n_calls += 1
-        message = self.model.query(self.messages)
+        message = self.model.query(self.context(self))
         self.cost += message.get("extra", {}).get("cost", 0.0)
         self.add_messages(message)
         return message
@@ -177,7 +181,9 @@ class DefaultAgent:
             "messages": self.messages,
             "trajectory_format": "mini-swe-agent-1.1",
         }
-        return recursive_merge(agent_data, self.model.serialize(), self.env.serialize(), *extra_dicts)
+        return recursive_merge(
+            agent_data, self.model.serialize(), self.env.serialize(), self.context.serialize(), *extra_dicts
+        )
 
     def save(self, path: Path | None, *extra_dicts) -> dict:
         """Save the trajectory of the agent to a file if path is given. Returns full serialized data.
