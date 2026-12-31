@@ -8,7 +8,7 @@ This file provides:
   unless you want the static type checking.
 """
 
-__version__ = "2.4.6"
+__version__ = "3.1.0"
 
 import os
 from pathlib import Path
@@ -45,6 +45,9 @@ class Model(Protocol):
 
     config: Any
 
+    @property
+    def context_window(self) -> int: ...
+
     def query(self, messages: list[dict[str, str]], **kwargs) -> dict: ...
 
     def format_message(self, **kwargs) -> dict: ...
@@ -80,8 +83,19 @@ class Agent(Protocol):
     def save(self, path: Path | None, *extra_dicts) -> dict: ...
 
 
+class ContextManager(Protocol):
+    """Protocol for context management strategies."""
+
+    def __call__(self, agent: Agent) -> list[dict]:
+        """Return the messages to send to the model (may also modify `agent`, e.g., add messages)."""
+        ...
+
+    def serialize(self) -> dict: ...
+
+
 __all__ = [
     "Agent",
+    "ContextManager",
     "Model",
     "Environment",
     "package_dir",

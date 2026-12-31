@@ -55,6 +55,17 @@ def finish_reason_from_responses_api(response) -> str | None:
     return "length" if _get(_get(response, "incomplete_details"), "reason") == "max_output_tokens" else status
 
 
+def output_text_from_responses_api(response) -> str:
+    """Concatenate the ``output_text`` parts of the message items of a Responses API response."""
+    return "".join(
+        _get(part, "text") or ""
+        for item in _get(response, "output") or []
+        if _get(item, "type") == "message"
+        for part in _get(item, "content") or []
+        if _get(part, "type") == "output_text"
+    )
+
+
 def parse_toolcall_actions_response(
     output: list, *, format_error_template: str, template_kwargs: dict | None = None
 ) -> list[dict]:

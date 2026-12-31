@@ -14,6 +14,7 @@ from minisweagent.models.utils.actions_toolcall_response import (
     BASH_TOOL_RESPONSE_API,
     finish_reason_from_responses_api,
     format_toolcall_observation_messages,
+    output_text_from_responses_api,
     parse_toolcall_actions_response,
 )
 from minisweagent.models.utils.retry import retry
@@ -31,6 +32,8 @@ except ImportError:
 class PortkeyResponseAPIModelConfig(BaseModel):
     model_name: str
     model_kwargs: dict[str, Any] = {}
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
     litellm_model_registry: Path | str | None = os.getenv("LITELLM_MODEL_REGISTRY_PATH")
     litellm_model_name_override: str = ""
     cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
@@ -70,6 +73,32 @@ class PortkeyResponseAPIModel:
             client_kwargs["virtual_key"] = virtual_key
 
         self.client = Portkey(**client_kwargs)
+
+    @property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
+        try:
+            name = self.config.litellm_model_name_override or self.config.model_name
+            return self.config.context_window or int(litellm.get_model_info(name)["max_input_tokens"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
+
+    def query_text(self, messages: list[dict]) -> dict:
+        """Query the model for a plain text reply without parsing actions (used for context compaction)."""
+        for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
+            with attempt:
+                response = self._query(self._prepare_messages_for_api(messages), tool_choice="none")
+        cost_output = self._calculate_cost(response)
+        GLOBAL_MODEL_STATS.add(cost_output["cost"])
+        return {
+            "role": "assistant",
+            "content": output_text_from_responses_api(response),
+            "extra": {
+                "response": response.model_dump() if hasattr(response, "model_dump") else dict(response),
+                **cost_output,
+                "timestamp": time.time(),
+            },
+        }
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         return self.client.responses.create(
@@ -131,7 +160,7 @@ class PortkeyResponseAPIModel:
 
     def _calculate_cost(self, response) -> dict[str, float]:
         try:
-            cost = litellm.cost_calculator.completion_cost(
+            cost = litellm.completion_cost(
                 response, model=self.config.litellm_model_name_override or self.config.model_name
             )
             assert cost > 0.0, f"Cost is not positive: {cost}"
