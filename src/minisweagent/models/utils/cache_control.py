@@ -8,7 +8,7 @@ from typing import Literal
 
 
 def _get_content_text(entry: dict) -> str | None:
-    if entry["content"] is None:
+    if entry.get("content") is None:
         return None
     if isinstance(entry["content"], str):
         return entry["content"]
@@ -17,7 +17,7 @@ def _get_content_text(entry: dict) -> str | None:
 
 
 def _clear_cache_control(entry: dict) -> None:
-    if isinstance(entry["content"], list):
+    if isinstance(entry.get("content"), list):
         assert len(entry["content"]) == 1, "Expected single message in content"
         entry["content"][0].pop("cache_control", None)
     # Note: entry["content"] can be None for assistant messages with only tool_use
@@ -26,7 +26,7 @@ def _clear_cache_control(entry: dict) -> None:
 
 def _set_cache_control(entry: dict) -> None:
     # Handle None content (e.g., assistant messages with only tool_use)
-    if entry["content"] is None:
+    if entry.get("content") is None:
         entry["cache_control"] = {"type": "ephemeral"}
         return
 
