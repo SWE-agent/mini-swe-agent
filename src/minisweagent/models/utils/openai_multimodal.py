@@ -35,7 +35,7 @@ def expand_multimodal_content(content: Any, *, pattern: str) -> Any:
     """Recursively expand multimodal content in messages.
     Note: Returns copy of content, original content is not modified.
     """
-    if not pattern:
+    if not pattern or content is None:
         return content
     content = copy.deepcopy(content)
     if isinstance(content, str):

@@ -31,6 +31,8 @@ class LitellmModelConfig(BaseModel):
     """Additional arguments passed to the API."""
     litellm_model_registry: Path | str | None = os.getenv("LITELLM_MODEL_REGISTRY_PATH")
     """Model registry for cost tracking and model metadata. See the local model guide (https://mini-swe-agent.com/latest/models/local_models/) for more details."""
+    context_window: int | None = None
+    """Max input tokens (used for context management). Looked up in LiteLLM's model registry if not set."""
     set_cache_control: Literal["default_end"] | None = None
     """Set explicit cache control markers, for example for Anthropic models"""
     cost_tracking: Literal["default", "ignore_errors"] = os.getenv("MSWEA_COST_TRACKING", "default")
@@ -55,11 +57,21 @@ class LitellmModel:
         litellm.exceptions.AuthenticationError,
         KeyboardInterrupt,
     ]
+    query_text_kwargs: dict[str, Any] = {"tool_choice": "none"}
+    """Extra API arguments for `query_text`. Tools stay declared (needed for tool call history), but cannot be called."""
 
     def __init__(self, *, config_class: Callable = LitellmModelConfig, **kwargs):
         self.config = config_class(**kwargs)
         if self.config.litellm_model_registry and Path(self.config.litellm_model_registry).is_file():
             litellm.utils.register_model(json.loads(Path(self.config.litellm_model_registry).read_text()))
+
+    @property
+    def context_window(self) -> int:
+        """Max input tokens: `config.context_window`, else from LiteLLM's model registry."""
+        try:
+            return self.config.context_window or int(litellm.get_model_info(self.config.model_name)["max_input_tokens"])
+        except Exception as e:
+            raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
         try:
@@ -105,9 +117,22 @@ class LitellmModel:
         }
         return message
 
+    def query_text(self, messages: list[dict]) -> dict:
+        """Query the model for a plain text reply without parsing actions (used for context compaction)."""
+        for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
+            with attempt:
+                response = self._query(self._prepare_messages_for_api(messages), **self.query_text_kwargs)
+        cost_output = self._calculate_cost(response)
+        GLOBAL_MODEL_STATS.add(cost_output["cost"])
+        return {
+            "role": "assistant",
+            "content": response.choices[0].message.content or "",
+            "extra": {"response": response.model_dump(), **cost_output, "timestamp": time.time()},
+        }
+
     def _calculate_cost(self, response) -> dict[str, float]:
         try:
-            cost = litellm.cost_calculator.completion_cost(response, model=self.config.model_name)
+            cost = litellm.completion_cost(response, model=self.config.model_name)
             if cost <= 0.0:
                 raise ValueError(f"Cost must be > 0.0, got {cost}")
         except Exception as e:

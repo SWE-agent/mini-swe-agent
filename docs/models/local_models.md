@@ -124,6 +124,8 @@ The model registry JSON file should follow LiteLLM's format:
 }
 ```
 
+Also add `max_input_tokens` to your entry, so that mini-SWE-agent knows when to compact the conversation (or set `model.context_window` directly).
+
 !!! warning "Model names"
 
     Model names are case sensitive. Please make sure you have an exact match.
