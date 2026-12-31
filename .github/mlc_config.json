@@ -4,6 +4,9 @@
       "pattern": "https://github.com/?.*"
     },
     {
+      "pattern": "https://join.slack.com/.*"
+    },
+    {
       "pattern": "https://platform.openai.com/docs/.*"
     },
     {

@@ -59,6 +59,23 @@ def test_execute_passes_correct_args_to_sdk():
     assert result["exception_info"] == ""
 
 
+@pytest.mark.parametrize(
+    ("interpreter", "command"),
+    [
+        (["./my tools/bash", "-c"], "echo OK"),
+        (["/opt/my tools/bash", "-c"], "echo 'hello world'"),
+    ],
+)
+def test_execute_quotes_interpreter_arguments(interpreter: list[str], command: str):
+    """Test that interpreter entries containing spaces stay a single argument in the generated shell command."""
+    env = _make_env(interpreter=interpreter)
+    _setup_session(env)
+
+    env.execute({"command": command})
+
+    assert shlex.split(env.session.run.call_args.kwargs["shell"]) == [*interpreter, command]
+
+
 def test_execute_combines_stdout_and_stderr():
     """Test that execute() combines stdout and stderr into a single output string."""
     env = _make_env()

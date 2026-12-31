@@ -78,7 +78,7 @@ dev = [
 ]
 
 contree = [
-    "contree-sdk>=0.2.0",
+    "contree-sdk>=0.2.0,<0.5",  # 0.5 removed ContreeSync, see environments/extra/contree.py
 ]
 
 [project.urls]
