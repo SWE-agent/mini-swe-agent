@@ -15,11 +15,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 from pydantic import BaseModel
+from typer.testing import CliRunner
 
 from minisweagent import package_dir
 from minisweagent.environments.docker import DockerEnvironment
 from minisweagent.exceptions import Submitted
-from minisweagent.run.benchmarks.programbench import copy_submission, main
+from minisweagent.run.benchmarks.programbench import app, copy_submission, main
 
 # Lightweight image used for the real-docker tests. Already cached on machines
 # that run mini-swe-agent's docker test suite (see tests/environments/test_docker.py).
@@ -92,6 +93,19 @@ def test_copy_submission_rejects_non_docker_env(tmp_path):
 # ---------------------------------------------------------------------------
 # Network isolation: containers must not have internet access
 # ---------------------------------------------------------------------------
+
+
+def test_programbench_rejects_singularity_before_starting_work(real_programbench_first_instance, tmp_path):
+    instance_dir = tmp_path / real_programbench_first_instance["instance_id"]
+    config = tmp_path / "offline.yaml"
+    config.write_text("model: {model_name: deterministic, model_class: deterministic, outputs: []}\n")
+    args = ["-c", "programbench.yaml", "-c", str(config), "--slice", "0:1", "--environment-class", "singularity"]
+    args.extend(["-o", str(tmp_path)])
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 2
+    assert "submission.tar.gz" in result.output
+    assert "Docker" in result.output
+    assert not instance_dir.exists()
 
 
 def test_default_config_disables_network():

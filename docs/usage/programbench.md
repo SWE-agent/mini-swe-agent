@@ -50,7 +50,7 @@
 
     Advanced flags:
 
-    - `--environment-class` - Environment type to use (recommended: `docker` or `singularity`)
+    - `--environment-class` - Use the default `docker` environment. ProgramBench copies `submission.tar.gz` out of a running container by ID. The Singularity backend uses a sandbox directory and cannot export this archive.
     - `--model-class` - Model class to use
 
     The docker image tag is hardcoded to ``:task_cleanroom`` (a build-artifact-free image).
@@ -79,7 +79,7 @@
 ## FAQ
 
 See the [SWE-bench FAQ](swebench.md#faq) — most entries (cost limits, KeyboardInterrupt behavior,
-docker troubleshooting, singularity backend) apply equally to ProgramBench.
+Docker troubleshooting) apply equally to ProgramBench.
 
 ## Implementation
 

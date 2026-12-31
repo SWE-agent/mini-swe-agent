@@ -11,7 +11,8 @@ import typer
 from rich.live import Live
 
 from minisweagent.config import builtin_config_dir, get_config_from_spec
-from minisweagent.environments import get_environment
+from minisweagent.environments import get_environment, get_environment_class
+from minisweagent.environments.singularity import SingularityEnvironment
 from minisweagent.models import get_model
 from minisweagent.run.benchmarks.utils.batch_progress import RunBatchProgressManager
 from minisweagent.run.benchmarks.utils.common import ProgressTrackingAgent
@@ -129,7 +130,7 @@ def main(
     model_class: str | None = typer.Option(None, "--model-class", help="Model class to use", rich_help_panel="Advanced"),
     redo_existing: bool = typer.Option(False, "--redo-existing", help="Redo existing instances", rich_help_panel="Data selection"),
     config_spec: list[str] = typer.Option([str(DEFAULT_CONFIG_FILE)], "-c", "--config", help="Config files (merged left to right)", rich_help_panel="Basic"),
-    environment_class: str | None = typer.Option(None, "--environment-class", help="Environment type (e.g., docker, singularity)", rich_help_panel="Advanced"),
+    environment_class: str | None = typer.Option(None, "--environment-class", help="Environment class for exporting submissions (default: docker)", rich_help_panel="Advanced"),
 ) -> None:
     # fmt: on
     from programbench.utils.instance_filters import filter_instances  # pylint: disable=import-error
@@ -157,6 +158,13 @@ def main(
         "model": {"model_name": model or UNSET, "model_class": model_class or UNSET},
     })
     config = recursive_merge(*configs)
+    env_class = config.get("environment", {}).get("environment_class", "docker")
+    if instances and get_environment_class(env_class) is SingularityEnvironment:
+        raise typer.BadParameter(
+            "ProgramBench needs a Docker container ID to copy submission.tar.gz. "
+            "Use --environment-class docker instead of Singularity.",
+            param_hint="--environment-class",
+        )
 
     progress_manager = RunBatchProgressManager(len(instances), output_path / f"exit_statuses_{int(time.time())}.yaml")
 
