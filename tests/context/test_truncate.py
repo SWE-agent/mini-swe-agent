@@ -5,8 +5,9 @@ from minisweagent.context import get_context_manager
 from minisweagent.context._utils import estimate_tokens
 from minisweagent.context.truncate import find_truncation_start
 from minisweagent.environments.local import LocalEnvironment
+from minisweagent.exceptions import FormatError, UserInterruption
 from minisweagent.models.litellm_model import LitellmModel
-from tests.context.conftest import SUBMIT, make_model
+from tests.context.conftest import SUBMIT, RecordingToolcallModel, make_model
 
 
 def test_find_truncation_start():
@@ -58,3 +59,64 @@ def test_unknown_context_window(agent_config, context_class):
     agent = DefaultAgent(model, LocalEnvironment(), **agent_config, context={"context_class": context_class})
     with pytest.raises(ValueError, match="model.context_window"):
         agent.run("task")
+
+
+@pytest.mark.parametrize(
+    ("exc_cls", "interrupt_type"),
+    [(FormatError, "FormatError"), (UserInterruption, "UserInterruption")],
+)
+def test_truncate_does_not_retruncate_on_stale_usage_after_interrupt(agent_config, exc_cls, interrupt_type):
+    """After truncating, a small interrupt before the next assistant message must not re-read stale usage."""
+    base_model = make_model([("echo a", 100), ("echo b", 400), ("echo c", 1850), ("echo d", 1850), (SUBMIT, 300)])
+
+    class InterruptingModel(RecordingToolcallModel):
+        def query(self, messages: list[dict], **kwargs) -> dict:
+            if len(self.queried) == 3:
+                self.queried.append(messages)
+                raise exc_cls(
+                    {"role": "user", "content": "interrupt " * 80, "extra": {"interrupt_type": interrupt_type}}
+                )
+            return super().query(messages, **kwargs)
+
+    model = InterruptingModel(outputs=base_model.config.outputs, context_window=2000)
+
+    # Budget of 150 tokens keeps turns 2 and 3 while dropping turn 1; turns 2 + 3 + the interrupt
+    # exceed 150 (so stale 1850 usage would wrongly drop turn 2) while total tokens stay below 1800.
+    agent = DefaultAgent(
+        model, LocalEnvironment(), **agent_config, context={"context_class": "truncate", "keep_ratio": 0.075}
+    )
+    assert agent.run("task")["exit_status"] == "Submitted"
+    m = agent.messages
+
+    assert model.queried[3] == m[:2] + m[4:8]
+    assert model.queried[4] == m[:2] + m[4:9]
+    assert agent.context.n_truncations == 2
+
+
+@pytest.mark.parametrize(
+    ("exc_cls", "interrupt_type"),
+    [(FormatError, "FormatError"), (UserInterruption, "UserInterruption")],
+)
+def test_truncate_still_truncates_on_giant_interrupt_after_truncation(agent_config, exc_cls, interrupt_type):
+    """After truncating, a giant interrupt pushing messages over threshold must still trigger truncation."""
+    base_model = make_model([("echo a", 100), ("echo b", 400), ("echo c", 1850), (SUBMIT, 300)])
+
+    class InterruptingModel(RecordingToolcallModel):
+        def query(self, messages: list[dict], **kwargs) -> dict:
+            if len(self.queried) == 3:
+                self.queried.append(messages)
+                raise exc_cls(
+                    {"role": "user", "content": "interrupt " * 400, "extra": {"interrupt_type": interrupt_type}}
+                )
+            return super().query(messages, **kwargs)
+
+    model = InterruptingModel(outputs=base_model.config.outputs, context_window=2000)
+    agent = DefaultAgent(
+        model, LocalEnvironment(), **agent_config, context={"context_class": "truncate", "keep_ratio": 0.075}
+    )
+    assert agent.run("task")["exit_status"] == "Submitted"
+    m = agent.messages
+
+    assert model.queried[3] == m[:2] + m[4:8]
+    assert model.queried[4] == m[:2] + m[6:9]
+    assert agent.context.n_truncations == 2

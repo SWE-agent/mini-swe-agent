@@ -44,11 +44,14 @@ class TruncateContext:
         self.start = N_PRESERVED_MESSAGES
         """Messages before this index (except system prompt and task) are no longer sent to the model."""
         self.n_truncations = 0
+        self._truncated_at = 0
 
     def __call__(self, agent) -> list[dict]:
         context_window = agent.model.context_window
         messages = agent.messages[:N_PRESERVED_MESSAGES] + agent.messages[self.start :]
-        tokens = estimate_context_tokens(messages)
+        tokens = estimate_context_tokens(agent.messages[max(self.start, self._truncated_at) :])
+        if tokens is None and self._truncated_at > self.start:
+            tokens = sum(estimate_tokens(m) for m in messages)
         if tokens is None or tokens < self.config.threshold * context_window:
             return messages
         start = find_truncation_start(agent.messages, self.start, int(self.config.keep_ratio * context_window))
@@ -57,6 +60,7 @@ class TruncateContext:
         agent.logger.info(f"Context at ~{tokens}/{context_window} tokens, truncating")
         self.start = start
         self.n_truncations += 1
+        self._truncated_at = len(agent.messages)
         return agent.messages[:N_PRESERVED_MESSAGES] + agent.messages[self.start :]
 
     def serialize(self) -> dict:
