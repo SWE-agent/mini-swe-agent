@@ -30,12 +30,12 @@ class LitellmTextbasedModel(LitellmModel):
 
     def _parse_actions(self, response: dict) -> list[dict]:
         """Parse actions from the model response. Raises FormatError if not exactly one action."""
-        content = response.choices[0].message.content or ""
+        choice = response.choices[0] if response.choices else None
         return parse_regex_actions(
-            content,
+            (choice.message.content or "") if choice else "",
             action_regex=self.config.action_regex,
             format_error_template=self.config.format_error_template,
-            template_kwargs={"finish_reason": response.choices[0].finish_reason},
+            template_kwargs={"finish_reason": choice.finish_reason if choice else None},
         )
 
     def format_observation_messages(
