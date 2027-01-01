@@ -15,6 +15,8 @@ This page provides an overview of all available model classes in mini-SWE-agent.
 | [`PortkeyModel`](portkey.md) | `portkey` | `/completion` | ✅ | [Portkey](https://portkey.ai/) AI gateway integration |
 | [`PortkeyResponseAPIModel`](portkey_response.md) | `portkey_response` | `/response` | ✅ | Portkey with Responses API support |
 | [`RequestyModel`](requesty.md) | `requesty` | `/completion` | ✅ | [Requesty](https://requesty.ai/) API integration |
+| `XinduResponseModel` | `xindu` | `/responses` | ✅ | Xindu Responses API · [Get API key](https://xindu.xyz) |
+| `XinduChatModel` | `xindu_chat` | `/chat/completions` | ✅ | Xindu Chat Completions · [Get API key](https://xindu.xyz) |
 | [`DeterministicModel`](test_models.md) | `deterministic` | N/A | ❌ | Returns predefined outputs (for testing) |
 | [`RouletteModel`](extra.md) | — | Meta | ❌ | Randomly selects from multiple models |
 | [`InterleavingModel`](extra.md) | — | Meta | ❌ | Alternates between models in sequence |
