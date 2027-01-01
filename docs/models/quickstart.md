@@ -292,6 +292,18 @@ For example:
     ```
 
 
+=== "Xindu"
+
+    [Get an API key](https://xindu.xyz) and set `XINDU_API_KEY` in your environment.
+    Use the model ID as listed on your account. Choose `xindu` for Responses or `xindu_chat` for Chat Completions.
+
+    ```bash
+    mini -m gpt-6.3-astra --model-class xindu
+    ```
+
+    Check the model’s rates and context window before running. If LiteLLM lacks the correct metadata,
+    configure a [local model registry](local_models.md#cost-tracking) with your account's rates.
+
 * **`litellm`** ([`LitellmModel`](../reference/models/litellm.md)) - **Default and recommended**. Supports most models through [litellm](https://github.com/BerriAI/litellm). Works with OpenAI, Anthropic, Google, and many other providers. Anthropic models automatically get cache control settings when the model name contains "anthropic", "claude", "sonnet", or "opus".
 
 * **`litellm_response`** ([`LitellmResponseModel`](../reference/models/litellm_response_toolcall.md)) - Specialized version of `LitellmModel` that uses OpenAI's Responses API with native tool calling. Useful for models like GPT-5 and required for models like GPT-5-codex. Maintains conversation state across turns.

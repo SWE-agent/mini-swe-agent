@@ -1,9 +1,11 @@
 from unittest.mock import MagicMock, patch
 
+import litellm
 import pytest
 
 from minisweagent.exceptions import FormatError
 from minisweagent.models.litellm_model import LitellmModel, LitellmModelConfig
+from minisweagent.models.litellm_textbased_model import LitellmTextbasedModel
 from minisweagent.models.utils.actions_toolcall import BASH_TOOL
 
 
@@ -94,3 +96,17 @@ class TestLitellmModel:
         model = LitellmModel(model_name="gpt-4")
         result = model.format_observation_messages({"extra": {}}, [])
         assert result == []
+
+
+@pytest.mark.parametrize(
+    ("model_class", "detail"),
+    [(LitellmModel, "No tool calls"), (LitellmTextbasedModel, "Expected exactly 1 action")],
+)
+def test_empty_choices_use_the_configured_format_error(model_class: type[LitellmModel], detail: str) -> None:
+    response = litellm.ModelResponse()
+    response.choices = []
+    model = model_class(model_name="gpt-4", format_error_template="{{ actions | length }} actions: {{ error }}")
+    with pytest.raises(FormatError) as exc:
+        model._parse_actions(response)
+    assert exc.value.messages[0]["content"].startswith(f"0 actions: {detail}")
+    assert exc.value.messages[0]["extra"]["interrupt_type"] == "FormatError"
