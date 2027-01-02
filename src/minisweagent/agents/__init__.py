@@ -1,9 +1,9 @@
 """Agent implementations for mini-SWE-agent."""
 
 import copy
-import importlib
 
 from minisweagent import Agent, Environment, Model
+from minisweagent.utils.importing import resolve_class
 
 _AGENT_MAPPING = {
     "default": "minisweagent.agents.default.DefaultAgent",
@@ -12,14 +12,7 @@ _AGENT_MAPPING = {
 
 
 def get_agent_class(spec: str) -> type[Agent]:
-    full_path = _AGENT_MAPPING.get(spec, spec)
-    try:
-        module_name, class_name = full_path.rsplit(".", 1)
-        module = importlib.import_module(module_name)
-        return getattr(module, class_name)
-    except (ValueError, ImportError, AttributeError):
-        msg = f"Unknown agent type: {spec} (resolved to {full_path}, available: {_AGENT_MAPPING})"
-        raise ValueError(msg)
+    return resolve_class(spec, _AGENT_MAPPING, "agent type")
 
 
 def get_agent(model: Model, env: Environment, config: dict, *, default_type: str = "") -> Agent:
