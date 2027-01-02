@@ -1,9 +1,9 @@
 """Context management strategies for mini-SWE-agent: they select the messages that are sent to the model."""
 
 import copy
-import importlib
 
 from minisweagent import ContextManager
+from minisweagent.utils.importing import resolve_class
 
 _CONTEXT_MAPPING = {
     "full": "minisweagent.context.full.FullContext",
@@ -13,14 +13,7 @@ _CONTEXT_MAPPING = {
 
 
 def get_context_class(spec: str) -> type[ContextManager]:
-    full_path = _CONTEXT_MAPPING.get(spec, spec)
-    try:
-        module_name, class_name = full_path.rsplit(".", 1)
-        module = importlib.import_module(module_name)
-        return getattr(module, class_name)
-    except (ValueError, ImportError, AttributeError):
-        msg = f"Unknown context type: {spec} (resolved to {full_path}, available: {_CONTEXT_MAPPING})"
-        raise ValueError(msg)
+    return resolve_class(spec, _CONTEXT_MAPPING, "context type")
 
 
 def get_context_manager(config: dict) -> ContextManager:

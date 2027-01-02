@@ -3,11 +3,11 @@ You can ignore this file completely if you explicitly set your model in your run
 """
 
 import copy
-import importlib
 import os
 import threading
 
 from minisweagent import Model
+from minisweagent.utils.importing import resolve_class
 
 
 class GlobalModelStats:
@@ -98,14 +98,7 @@ def get_model_class(model_name: str, model_class: str = "") -> type:
     Otherwise, the model_name is used to select the best model class.
     """
     if model_class:
-        full_path = _MODEL_CLASS_MAPPING.get(model_class, model_class)
-        try:
-            module_name, class_name = full_path.rsplit(".", 1)
-            module = importlib.import_module(module_name)
-            return getattr(module, class_name)
-        except (ValueError, ImportError, AttributeError):
-            msg = f"Unknown model class: {model_class} (resolved to {full_path}, available: {_MODEL_CLASS_MAPPING})"
-            raise ValueError(msg)
+        return resolve_class(model_class, _MODEL_CLASS_MAPPING, "model class")
 
     # Default to LitellmModel
     from minisweagent.models.litellm_model import LitellmModel

@@ -1,9 +1,9 @@
 """Environment implementations for mini-SWE-agent."""
 
 import copy
-import importlib
 
 from minisweagent import Environment
+from minisweagent.utils.importing import resolve_class
 
 _ENVIRONMENT_MAPPING = {
     "docker": "minisweagent.environments.docker.DockerEnvironment",
@@ -17,14 +17,7 @@ _ENVIRONMENT_MAPPING = {
 
 
 def get_environment_class(spec: str) -> type[Environment]:
-    full_path = _ENVIRONMENT_MAPPING.get(spec, spec)
-    try:
-        module_name, class_name = full_path.rsplit(".", 1)
-        module = importlib.import_module(module_name)
-        return getattr(module, class_name)
-    except (ValueError, ImportError, AttributeError):
-        msg = f"Unknown environment type: {spec} (resolved to {full_path}, available: {_ENVIRONMENT_MAPPING})"
-        raise ValueError(msg)
+    return resolve_class(spec, _ENVIRONMENT_MAPPING, "environment type")
 
 
 def get_environment(config: dict, *, default_type: str = "") -> Environment:
